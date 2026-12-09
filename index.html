@@ -1649,6 +1649,37 @@
       return ch;
     }
 
+    function buildChannelAnnouncementText(raffle) {
+      var text = "🎁 " + (raffle.prize || "РОЗЫГРЫШ ОТ SIDJEV");
+      if (raffle.desc) {
+        text += "\n\n" + raffle.desc;
+      }
+      text += "\n\n" + getSelectedBtnLabel(raffle) + ": https://t.me/" + BOT_USERNAME;
+      return text;
+    }
+
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e2) {
+        return false;
+      }
+    }
+
     // Отправка поста в ТГ-канал через URLSearchParams (без OPTIONS preflight)
     async function publishPostToChannel(raffle) {
       var conf = saveTgConf();
@@ -1700,7 +1731,17 @@
         }
         return { error: (json && json.description) || "Ошибка отправки в канал" };
       } catch (err) {
-        return { error: err.message || "Failed to fetch" };
+        var postPlain = buildChannelAnnouncementText(raffle);
+        var copied = await copyTextSafe(postPlain);
+        var channelHandle = chatId ? chatId.replace(/^@/, "") : "";
+        var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + BOT_USERNAME) + "&text=" + encodeURIComponent((raffle.prize || "РОЗЫГРЫШ ОТ SIDJEV") + (raffle.desc ? "\n" + raffle.desc : ""));
+        return {
+          networkBlocked: true,
+          copied: copied,
+          channelHandle: channelHandle,
+          shareUrl: shareUrl,
+          error: (err && err.message) || "Failed to fetch"
+        };
       }
     }
 
@@ -2682,6 +2723,14 @@
         var noticeMsg = "Розыгрыш «" + escapeHtml(prize) + "» создан!";
         if (tgRes && tgRes.messageId) {
           noticeMsg += "<br><br>📢 Пост с кнопкой «" + escapeHtml(chosenBtnLabel) + " (0)» опубликован в канал!";
+        } else if (tgRes && tgRes.networkBlocked) {
+          noticeMsg += "<br><br>⚠️ Прямой запрос к Telegram API из браузера/WebView заблокирован (Failed to fetch).";
+          if (tgRes.copied) {
+            noticeMsg += "<br>✅ Текст поста уже скопирован в буфер — просто вставьте его в канал.";
+          }
+          if (tgRes.shareUrl) {
+            noticeMsg += '<br><br><a href="' + escapeHtml(tgRes.shareUrl) + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;background:#229ED9;color:#fff;border-radius:4px;text-decoration:none;font-weight:700;">✈️ Открыть отправку в Telegram</a>';
+          }
         } else if (tgRes && tgRes.error) {
           noticeMsg += "<br><br>⚠️ В ТГК не отправилось: " + escapeHtml(tgRes.error);
         }
