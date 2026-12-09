@@ -1371,6 +1371,7 @@
 
             <button type="button" class="btn-blue" id="createRaffleBtn">🚀 СОЗДАТЬ РОЗЫГРЫШ И В ТГК</button>
             <button type="button" class="btn-gold" id="addParallelBtn">➕ ДОБАВИТЬ ПАРАЛЛЕЛЬНЫЙ</button>
+            <button type="button" class="btn-tg" id="copyChannelPostBtn" style="width:100%;height:36px;margin-top:8px;font-family:'Rubik',sans-serif;font-size:12px;">📋 СКОПИРОВАТЬ ПОСТ ДЛЯ КАНАЛА</button>
             <button type="button" class="btn-red" id="resetAllRafflesBtn">🗑️ СБРОСИТЬ ВСЕ РОЗЫГРЫШИ</button>
           </div>
 
@@ -1605,16 +1606,25 @@
         .replace(/>/g, "&gt;");
     }
 
-    // Отправка поста в ТГ-канал (с картинкой через sendPhoto, если есть картинка, или через sendMessage)
+    function normalizeBotToken(rawToken) {
+      return String(rawToken || "").trim().replace(/^bot/i, "").replace(/\s+/g, "");
+    }
+
+    function normalizeChannelId(rawChannel) {
+      var ch = String(rawChannel || "").trim();
+      if (!ch) return "";
+      if (!ch.startsWith("@") && !ch.startsWith("-100") && !/^-?\d+$/.test(ch)) {
+        ch = "@" + ch;
+      }
+      return ch;
+    }
+
+    // Отправка поста в ТГ-канал через URLSearchParams (без OPTIONS preflight)
     async function publishPostToChannel(raffle) {
       var conf = saveTgConf();
-      if (!conf.token || !conf.channel) return null;
-
-      var cleanToken = conf.token.replace(/\s+/g, "");
-      var chatId = conf.channel.trim();
-      if (!chatId.startsWith("@") && !chatId.startsWith("-100")) {
-        chatId = "@" + chatId;
-      }
+      var cleanToken = normalizeBotToken(conf.token);
+      var chatId = normalizeChannelId(conf.channel);
+      if (!cleanToken || !chatId) return null;
 
       var caption = "<b>" + escapeHtml(raffle.prize) + "</b>";
       if (raffle.desc) {
@@ -1622,39 +1632,33 @@
       }
 
       var miniAppUrl = "https://t.me/" + BOT_USERNAME;
-      var replyMarkup = {
+      var replyMarkupStr = JSON.stringify({
         inline_keyboard: [[
           {
             text: getSelectedBtnLabel(raffle) + " (0)",
             url: miniAppUrl
           }
         ]]
-      };
+      });
+
+      var params = new URLSearchParams();
+      params.append("chat_id", chatId);
+      params.append("parse_mode", "HTML");
+      params.append("reply_markup", replyMarkupStr);
+
+      var endpoint = "sendMessage";
+      if (raffle.image && raffle.image.startsWith("http")) {
+        endpoint = "sendPhoto";
+        params.append("photo", raffle.image);
+        params.append("caption", caption);
+      } else {
+        params.append("text", caption);
+      }
 
       try {
-        var endpoint = "sendMessage";
-        var payload = {
-          chat_id: chatId,
-          text: caption,
-          parse_mode: "HTML",
-          reply_markup: replyMarkup
-        };
-
-        if (raffle.image && raffle.image.startsWith("http")) {
-          endpoint = "sendPhoto";
-          payload = {
-            chat_id: chatId,
-            photo: raffle.image,
-            caption: caption,
-            parse_mode: "HTML",
-            reply_markup: replyMarkup
-          };
-        }
-
         var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/" + endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: params
         });
         var json = await res.json();
         if (json && json.ok && json.result) {
@@ -1666,29 +1670,29 @@
         }
         return { error: (json && json.description) || "Ошибка отправки в канал" };
       } catch (err) {
-        return { error: err.message };
+        return { error: err.message || "Failed to fetch" };
       }
     }
 
     async function updateChannelButtonCount(raffle, count) {
-      if (!raffle || !raffle.tgToken || !raffle.tgChatId || !raffle.tgMsgId) return;
+      var cleanToken = normalizeBotToken(raffle && raffle.tgToken);
+      if (!cleanToken || !raffle.tgChatId || !raffle.tgMsgId) return;
       var miniAppUrl = "https://t.me/" + BOT_USERNAME;
+      var params = new URLSearchParams();
+      params.append("chat_id", raffle.tgChatId);
+      params.append("message_id", String(raffle.tgMsgId));
+      params.append("reply_markup", JSON.stringify({
+        inline_keyboard: [[
+          {
+            text: getSelectedBtnLabel(raffle) + " (" + count + ")",
+            url: miniAppUrl
+          }
+        ]]
+      }));
       try {
-        await fetch("https://api.telegram.org/bot" + raffle.tgToken + "/editMessageReplyMarkup", {
+        await fetch("https://api.telegram.org/bot" + cleanToken + "/editMessageReplyMarkup", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: raffle.tgChatId,
-            message_id: raffle.tgMsgId,
-            reply_markup: {
-              inline_keyboard: [[
-                {
-                  text: getSelectedBtnLabel(raffle) + " (" + count + ")",
-                  url: miniAppUrl
-                }
-              ]]
-            }
-          })
+          body: params
         });
       } catch (e) {}
     }
@@ -2392,6 +2396,28 @@
 
     document.getElementById("addParallelBtn").addEventListener("click", function() {
       handleCreateRaffle(false);
+    });
+
+    document.getElementById("copyChannelPostBtn").addEventListener("click", async function() {
+      var prize = document.getElementById("admPrizeInput").value.trim() || "РОЗЫГРЫШ ОТ SIDJEV";
+      var desc = document.getElementById("admPostDescInput").value.trim();
+      var btnText = getSelectedBtnLabel(null);
+      var postText = prize + (desc ? "\n\n" + desc : "") + "\n\n" + btnText + ": https://t.me/" + BOT_USERNAME;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(postText);
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = postText;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showNotice("Текст поста скопирован в буфер обмена!");
+      } catch (e) {
+        showNotice("Не удалось скопировать текст.");
+      }
     });
 
     document.getElementById("resetAllRafflesBtn").addEventListener("click", async function() {
