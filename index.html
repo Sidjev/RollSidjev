@@ -28,9 +28,6 @@
       font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* =====================================================================
-       ПИКСЕЛЬНЫЙ ФОН ВОЛШЕБНОГО СУМЕРЕЧНОГО ЛЕСА MINECRAFT
-       ===================================================================== */
     .mc-pixel-bg {
       position: fixed;
       inset: 0;
@@ -198,14 +195,11 @@
       100% { opacity: 0.4; transform: translate(12px, -18px); }
     }
 
-    /* =====================================================================
-       ЦЕНТРАЛЬНАЯ СТРУКТУРА (ШАПКА ДЁРНА + КАМЕННАЯ ПЛИТА + ЭЛЕИ)
-       ===================================================================== */
     .structure-wrap {
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 376px;
+      max-width: 382px;
       margin-top: 24px;
     }
 
@@ -282,37 +276,11 @@
       background: linear-gradient(180deg, #8b8e93 0%, #76797e 50%, #676a6f 100%);
       border: 3px solid #282a2d;
       border-top: none;
-      padding: 18px;
+      padding: 16px;
       box-shadow:
         inset 3px 0 0 #a8abb0,
         inset -3px -3px 0 #4c4e52,
         0 18px 36px rgba(0, 0, 0, 0.65);
-    }
-
-    .stone-bricks-frame::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        linear-gradient(#3f4145, #3f4145) 0 18% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(18% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 0 46% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(46% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 0 74% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(74% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 100% 24% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(24% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 100% 54% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(54% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 100% 80% / 18px 2px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(80% + 2px) / 18px 2px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 28% 100% / 2px 18px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) calc(28% + 2px) 100% / 2px 18px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 52% 100% / 2px 18px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) calc(52% + 2px) 100% / 2px 18px no-repeat,
-        linear-gradient(#3f4145, #3f4145) 75% 100% / 2px 18px no-repeat,
-        linear-gradient(#9fa2a7, #9fa2a7) calc(75% + 2px) 100% / 2px 18px no-repeat;
     }
 
     .chisel-corner {
@@ -345,7 +313,7 @@
 
     h1 {
       font-family: 'Press Start 2P', monospace;
-      font-size: 15px;
+      font-size: 14.5px;
       line-height: 1.38;
       color: #ffffff;
       text-transform: uppercase;
@@ -453,21 +421,21 @@
 
     .form-group {
       text-align: left;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
 
     label.field-label {
       display: block;
       font-size: 11.5px;
       font-weight: 700;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       color: #ffffff;
       text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.7);
     }
 
-    input[type="text"], input[type="tel"], input[type="number"], input[type="password"] {
+    input[type="text"], input[type="tel"], input[type="number"], input[type="password"], textarea {
       width: 100%;
-      height: 39px;
+      height: 38px;
       padding: 0 11px;
       background-color: #464749;
       border: 2.5px solid #28292b;
@@ -477,17 +445,24 @@
         0 1px 0 rgba(255, 255, 255, 0.25);
       color: #ffffff;
       font-family: 'Rubik', sans-serif;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
       outline: none;
       transition: border-color 0.15s, background-color 0.15s;
     }
 
-    input::placeholder {
+    textarea {
+      height: 68px;
+      padding: 8px 11px;
+      resize: vertical;
+      line-height: 1.35;
+    }
+
+    input::placeholder, textarea::placeholder {
       color: #9b9da1;
     }
 
-    input:focus {
+    input:focus, textarea:focus {
       border-color: #63c732;
       background-color: #3d3e40;
     }
@@ -499,7 +474,7 @@
     }
 
     .btn-tg {
-      height: 39px;
+      height: 38px;
       min-width: 52px;
       padding: 0 10px;
       background: linear-gradient(180deg, #9a9ca0 0%, #7d7f83 100%);
@@ -519,17 +494,12 @@
       justify-content: center;
     }
 
-    .btn-tg:active {
-      box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.6);
-      transform: translateY(1px);
-    }
-
     .file-upload-btn {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 39px;
+      height: 38px;
       padding: 0 12px;
       background: linear-gradient(180deg, #74767a 0%, #5c5e61 100%);
       border: 2.5px solid #28292b;
@@ -591,13 +561,13 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
     }
 
-    .btn-primary, .btn-gold, .btn-red {
+    .btn-primary, .btn-gold, .btn-red, .btn-blue {
       width: 100%;
-      height: 48px;
+      height: 46px;
       border-radius: 7px;
       color: #ffffff;
       font-family: 'Press Start 2P', monospace;
-      font-size: 10.5px;
+      font-size: 10px;
       line-height: 1.35;
       text-transform: uppercase;
       cursor: pointer;
@@ -619,10 +589,23 @@
       text-shadow: 2px 2px 0 #1e420e;
     }
 
-    .btn-gold {
+    .btn-blue {
       height: 42px;
       margin-top: 8px;
-      font-size: 9px;
+      font-size: 8.8px;
+      background: linear-gradient(180deg, #3399e6 0%, #1f74b8 55%, #16598f 100%);
+      border: 3px solid #0b2c47;
+      box-shadow:
+        inset 0 3px 0 #7cc4fa,
+        inset 0 -3px 0 #0f3d63,
+        0 4px 10px rgba(0, 0, 0, 0.4);
+      text-shadow: 2px 2px 0 #0a2942;
+    }
+
+    .btn-gold {
+      height: 40px;
+      margin-top: 8px;
+      font-size: 8.5px;
       background: linear-gradient(180deg, #f09e24 0%, #d47d11 55%, #b86609 100%);
       border: 3px solid #472604;
       box-shadow:
@@ -633,9 +616,9 @@
     }
 
     .btn-red {
-      height: 38px;
+      height: 36px;
       margin-top: 8px;
-      font-size: 8.5px;
+      font-size: 8px;
       background: linear-gradient(180deg, #d93b3b 0%, #b52424 55%, #941919 100%);
       border: 3px solid #400a0a;
       box-shadow:
@@ -646,19 +629,20 @@
     }
 
     .btn-primary:hover:not(:disabled),
+    .btn-blue:hover:not(:disabled),
     .btn-gold:hover:not(:disabled),
     .btn-red:hover:not(:disabled) {
       filter: brightness(1.07);
     }
 
     .btn-primary:active:not(:disabled),
+    .btn-blue:active:not(:disabled),
     .btn-gold:active:not(:disabled),
     .btn-red:active:not(:disabled) {
       transform: translateY(2px);
-      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45);
     }
 
-    .btn-primary:disabled {
+    .btn-primary:disabled, .btn-blue:disabled, .btn-gold:disabled {
       filter: grayscale(0.75) brightness(0.72);
       cursor: not-allowed;
     }
@@ -727,10 +711,6 @@
       z-index: 10;
     }
 
-    .btn-streamer-open:active {
-      transform: translateY(1px);
-    }
-
     .error-text {
       color: #ff6b6b;
       font-size: 11.5px;
@@ -749,11 +729,11 @@
       border: 3px solid #1f2022;
       border-radius: 4px;
       box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.75);
-      padding: 16px 10px;
+      padding: 14px 10px;
       margin: 8px 0 10px;
-      min-height: 64px;
+      min-height: 58px;
       font-family: 'Press Start 2P', monospace;
-      font-size: 12.5px;
+      font-size: 12px;
       line-height: 1.5;
       color: #ffe066;
       display: flex;
@@ -764,10 +744,28 @@
     }
 
     .admin-divider {
-      margin-top: 13px;
+      margin-top: 12px;
       padding-top: 11px;
       border-top: 2px solid #6b6d70;
       text-align: left;
+    }
+
+    .tg-settings-box {
+      background: #4e5054;
+      border: 2px solid #28292b;
+      border-radius: 4px;
+      padding: 9px;
+      margin-bottom: 10px;
+    }
+
+    .tg-settings-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #7df9ff;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .participants-list {
@@ -872,7 +870,7 @@
 
     .modal-title {
       font-family: 'Press Start 2P', monospace;
-      font-size: 12.5px;
+      font-size: 12px;
       color: #ffffff;
       text-shadow: 2px 2px 0 #262729;
       margin-bottom: 16px;
@@ -881,7 +879,7 @@
 
     @media (max-width: 430px) {
       .structure-wrap {
-        max-width: 334px;
+        max-width: 338px;
         margin-top: 32px;
       }
       .allay-left {
@@ -897,14 +895,13 @@
         height: 92px;
       }
       h1 {
-        font-size: 14px;
+        font-size: 13.5px;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- ПИКСЕЛЬНЫЙ СУМЕРЕЧНЫЙ ЛЕС MINECRAFT -->
   <div class="mc-pixel-bg">
     <div class="pixel-moon"></div>
     <div id="nightStars"></div>
@@ -949,9 +946,7 @@
 
   <div class="sky-particles" id="skyParticles"></div>
 
-  <!-- ЦЕНТРАЛЬНАЯ КАМЕННАЯ КАРТОЧКА И ДВА ЭЛЕЯ -->
   <div class="structure-wrap">
-
     <div class="top-grass-tufts">
       <svg class="pixel-tuft left" viewBox="0 0 26 13" shape-rendering="crispEdges">
         <path fill="#2d6614" d="M2 7h2v6H2zm4-4h2v10H6zm5 2h2v8h-2zm4-5h2v13h-2zm5 4h2v9h-2z"/>
@@ -965,7 +960,6 @@
       </svg>
     </div>
 
-    <!-- ЛЕВЫЙ ЭЛЕЙ -->
     <div class="allay-sprite allay-left" aria-hidden="true">
       <span class="allay-sparkle" style="top: 8px; left: 12px; animation-delay: 0s;"></span>
       <span class="allay-sparkle" style="bottom: 14px; left: 18px; background: #ff85a1; animation-delay: 0.7s;"></span>
@@ -996,7 +990,6 @@
       </svg>
     </div>
 
-    <!-- ПРАВЫЙ ЭЛЕЙ -->
     <div class="allay-sprite allay-right" aria-hidden="true">
       <span class="allay-sparkle" style="top: 10px; right: 14px; animation-delay: 0.4s;"></span>
       <span class="allay-sparkle" style="bottom: 12px; right: 10px; background: #ffffff; animation-delay: 1s;"></span>
@@ -1024,12 +1017,10 @@
       </svg>
     </div>
 
-    <!-- Шапка из блоков дёрна и земли -->
     <div class="dirt-grass-header">
       <div class="grass-cap-layer"></div>
     </div>
 
-    <!-- Резная каменная рамка -->
     <div class="stone-bricks-frame">
       <div class="chisel-corner chisel-tl"></div>
       <div class="chisel-corner chisel-tr"></div>
@@ -1135,9 +1126,27 @@
           </button>
 
           <div class="admin-divider">
+            <!-- Настройки публикации в ТГ канал -->
+            <div class="tg-settings-box">
+              <div class="tg-settings-title">
+                <span>📢 Автопост в Telegram-канал</span>
+              </div>
+              <div class="form-group" style="margin-bottom: 6px;">
+                <input type="password" id="admBotTokenInput" placeholder="Токен бота (из @BotFather)" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <input type="text" id="admChannelInput" placeholder="Канал: @podval_sidjeva (бот = админ)" />
+              </div>
+            </div>
+
             <div class="form-group">
-              <label class="field-label" for="admPrizeInput">Название нового приза</label>
-              <input type="text" id="admPrizeInput" placeholder="Например: VIP + 1000 руб" />
+              <label class="field-label" for="admPrizeInput">Название приза (шапка)</label>
+              <input type="text" id="admPrizeInput" placeholder="Например: ПРОКАЧКА НА 1000" />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="admPostDescInput">Текст поста для ТГ-канала</label>
+              <textarea id="admPostDescInput" placeholder="Прокачка для тех кто продавал на 1000 (итоги 13.12)"></textarea>
             </div>
 
             <div class="form-group">
@@ -1165,8 +1174,10 @@
               </div>
             </div>
 
-            <button type="button" class="btn-gold" id="addRaffleBtn">➕ Добавить параллельный розыгрыш</button>
-            <button type="button" class="btn-red" id="resetAllRafflesBtn">🗑️ Сбросить все розыгрыши</button>
+            <!-- Две понятные кнопки создания -->
+            <button type="button" class="btn-blue" id="createRaffleBtn">🚀 СОЗДАТЬ РОЗЫГРЫШ И В ТГК</button>
+            <button type="button" class="btn-gold" id="addParallelBtn">➕ ДОБАВИТЬ ПАРАЛЛЕЛЬНЫЙ</button>
+            <button type="button" class="btn-red" id="resetAllRafflesBtn">🗑️ СБРОСИТЬ ВСЕ РОЗЫГРЫШИ</button>
           </div>
 
           <div class="participants-list" id="adminParticipantsList">Список пуст</div>
@@ -1206,6 +1217,7 @@
   <script>
     const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
     const ADMIN_PASSWORD = "sidjev777";
+    const BOT_USERNAME = "RollSidjev_bot";
 
     function openStreamerModal() {
       var modal = document.getElementById("passwordModal");
@@ -1235,7 +1247,6 @@
       }
     }
 
-    // Генерация звёзд, сфер опыта и светлячков
     (function populateAtmosphere() {
       var starsContainer = document.getElementById("nightStars");
       for (var i = 0; i < 38; i++) {
@@ -1307,11 +1318,13 @@
     var lockNoticeBanner = document.getElementById("lockNoticeBanner");
 
     var STORAGE_KEY = "twitch_giveaway_user";
+    var TG_CONF_KEY = "sidjev_tg_channel_conf";
     var isSending = false;
     var rafflesMap = {
       raffle_default: {
         id: "raffle_default",
         prize: "РОЗЫГРЫШ ОТ SIDJEV",
+        desc: "",
         image: "",
         endTime: 0,
         maxPeople: 0,
@@ -1324,6 +1337,106 @@
     var selectedUserRaffleId = "raffle_default";
     var selectedAdminRaffleId = "raffle_default";
     var pendingCompressedImage = "";
+
+    // Загрузка сохранённых настроек ТГ канала (Токен + @канал)
+    (function loadTgConf() {
+      try {
+        var conf = JSON.parse(localStorage.getItem(TG_CONF_KEY) || "null");
+        if (conf) {
+          if (conf.token) document.getElementById("admBotTokenInput").value = conf.token;
+          if (conf.channel) document.getElementById("admChannelInput").value = conf.channel;
+        }
+      } catch (e) {}
+    })();
+
+    function saveTgConf() {
+      var token = document.getElementById("admBotTokenInput").value.trim();
+      var channel = document.getElementById("admChannelInput").value.trim();
+      localStorage.setItem(TG_CONF_KEY, JSON.stringify({ token: token, channel: channel }));
+      return { token: token, channel: channel };
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // Публикация поста в ТГ канал с кнопкой "😎 Я в деле! (0)"
+    async function publishPostToChannel(raffle) {
+      var conf = saveTgConf();
+      if (!conf.token || !conf.channel) return null;
+
+      var chatId = conf.channel.startsWith("@") || conf.channel.startsWith("-100")
+        ? conf.channel
+        : "@" + conf.channel;
+
+      var postText = "<b>" + escapeHtml(raffle.prize) + "</b>";
+      if (raffle.desc) {
+        postText += "\n" + escapeHtml(raffle.desc);
+      }
+
+      var miniAppUrl = "https://t.me/" + BOT_USERNAME + "?startapp=" + raffle.id;
+      var replyMarkup = {
+        inline_keyboard: [[
+          {
+            text: "😎 Я в деле! (0)",
+            url: miniAppUrl
+          }
+        ]]
+      };
+
+      try {
+        var res = await fetch("https://api.telegram.org/bot" + conf.token + "/sendMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: postText,
+            parse_mode: "HTML",
+            reply_markup: replyMarkup
+          })
+        });
+        var json = await res.json();
+        if (json && json.ok && json.result) {
+          return {
+            token: conf.token,
+            chatId: chatId,
+            messageId: json.result.message_id
+          };
+        } else {
+          console.warn("TG API error:", json);
+          return { error: (json && json.description) || "Ошибка отправки в канал" };
+        }
+      } catch (err) {
+        return { error: err.message };
+      }
+    }
+
+    // Обновление счётчика участников на кнопке в ТГ-канале
+    async function updateChannelButtonCount(raffle, count) {
+      if (!raffle || !raffle.tgToken || !raffle.tgChatId || !raffle.tgMsgId) return;
+      var miniAppUrl = "https://t.me/" + BOT_USERNAME + "?startapp=" + raffle.id;
+      try {
+        await fetch("https://api.telegram.org/bot" + raffle.tgToken + "/editMessageReplyMarkup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: raffle.tgChatId,
+            message_id: raffle.tgMsgId,
+            reply_markup: {
+              inline_keyboard: [[
+                {
+                  text: "😎 Я в деле! (" + count + ")",
+                  url: miniAppUrl
+                }
+              ]]
+            }
+          })
+        });
+      } catch (e) {}
+    }
 
     function showNotice(text) {
       modalText.innerHTML = text;
@@ -1386,9 +1499,18 @@
         var res = await fetch(DB_URL + "/raffles.json");
         var data = await res.json();
 
-        if (data && typeof data === "object" && Object.keys(data).length > 0) {
-          rafflesMap = data;
-        } else {
+        if (data && !data.error && typeof data === "object" && Object.keys(data).length > 0) {
+          var cleanMap = {};
+          Object.keys(data).forEach(function(k) {
+            if (data[k] && typeof data[k] === "object" && data[k].id) {
+              if (typeof data[k].active !== "boolean") data[k].active = true;
+              cleanMap[k] = data[k];
+            }
+          });
+          if (Object.keys(cleanMap).length > 0) {
+            rafflesMap = cleanMap;
+          }
+        } else if (!data || data === null) {
           await fetch(DB_URL + "/raffles/raffle_default.json", {
             method: "PUT",
             body: JSON.stringify(rafflesMap.raffle_default)
@@ -1418,6 +1540,12 @@
           }
         }
 
+        var startParam = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+        if (startParam && rafflesMap[startParam] && !window._startParamApplied) {
+          selectedUserRaffleId = startParam;
+          window._startParamApplied = true;
+        }
+
         if (!selectedUserRaffleId || !rafflesMap[selectedUserRaffleId]) {
           selectedUserRaffleId = raffleList[0].id;
         }
@@ -1428,6 +1556,7 @@
         updateAllUI();
       } catch (e) {
         console.error("Sync error:", e);
+        updateAllUI();
       }
     }
 
@@ -1466,6 +1595,13 @@
 
       document.getElementById("giveawayTitle").innerHTML =
         (curRaffle.prize || "РОЗЫГРЫШ ОТ SIDJEV").replace(/\n/g, "<br>");
+
+      var subEl = document.getElementById("subtitleText");
+      if (curRaffle.desc) {
+        subEl.textContent = curRaffle.desc;
+      } else {
+        subEl.textContent = "Выбери розыгрыш и нажми участвовать (можно выбрать только 1 из активных).";
+      }
 
       var imgBox = document.getElementById("prizeImageBox");
       var imgEl = document.getElementById("prizeImageEl");
@@ -1612,12 +1748,23 @@
           time: Date.now()
         };
 
-        await fetch(DB_URL + "/raffles/" + targetRaffle.id + "/participants/" + key + ".json", {
+        var putRes = await fetch(DB_URL + "/raffles/" + targetRaffle.id + "/participants/" + key + ".json", {
           method: "PUT",
           body: JSON.stringify(entry)
         });
+        var putJson = await putRes.json();
+        if (putJson && putJson.error) {
+          showError("Ошибка базы Firebase: " + putJson.error);
+          return;
+        }
 
         await syncGiveawayState();
+        var updatedRaffle = rafflesMap[targetRaffle.id];
+        var newCount = updatedRaffle && updatedRaffle.participants
+          ? Object.keys(updatedRaffle.participants).length
+          : 1;
+        await updateChannelButtonCount(updatedRaffle, newCount);
+
         showNotice("Вы участвуете!<br><br>Приз: " + targetRaffle.prize + "<br>Twitch: " + twitch);
       } catch (e) {
         console.error(e);
@@ -1763,51 +1910,95 @@
       }, 80);
     });
 
-    document.getElementById("addRaffleBtn").addEventListener("click", async function() {
-      var prize = document.getElementById("admPrizeInput").value.trim() || "РОЗЫГРЫШ ОТ SIDJEV";
-      var mins = parseInt(document.getElementById("admMinutesInput").value, 10) || 0;
-      var maxP = parseInt(document.getElementById("admMaxInput").value, 10) || 0;
-      var rawUrl = admImgUrlInput.value.trim();
-      var finalImage = pendingCompressedImage || (rawUrl.indexOf("http") === 0 ? rawUrl : "");
+    // Общая функция создания розыгрыша (replaceAll = true перезаписывает основной, false = добавляет параллельный)
+    async function handleCreateRaffle(replaceAll) {
+      var btnMain = document.getElementById("createRaffleBtn");
+      var btnPar = document.getElementById("addParallelBtn");
+      btnMain.disabled = true;
+      btnPar.disabled = true;
 
-      var newId = "raffle_" + Date.now();
-      var newRaffle = {
-        id: newId,
-        prize: prize,
-        image: finalImage,
-        endTime: mins > 0 ? Date.now() + mins * 60000 : 0,
-        maxPeople: maxP,
-        active: true,
-        winner: "",
-        createdAt: Date.now(),
-        participants: {}
-      };
+      try {
+        var prize = document.getElementById("admPrizeInput").value.trim() || "РОЗЫГРЫШ ОТ SIDJEV";
+        var desc = document.getElementById("admPostDescInput").value.trim();
+        var mins = parseInt(document.getElementById("admMinutesInput").value, 10) || 0;
+        var maxP = parseInt(document.getElementById("admMaxInput").value, 10) || 0;
+        var rawUrl = admImgUrlInput.value.trim();
+        var finalImage = pendingCompressedImage || (rawUrl.indexOf("http") === 0 ? rawUrl : "");
 
-      var existingList = Object.values(rafflesMap);
-      if (
-        existingList.length === 1 &&
-        existingList[0].id === "raffle_default" &&
-        (!existingList[0].participants || Object.keys(existingList[0].participants).length === 0)
-      ) {
-        await fetch(DB_URL + "/raffles/raffle_default.json", { method: "DELETE" });
+        var newId = "raffle_" + Date.now();
+        var newRaffle = {
+          id: newId,
+          prize: prize,
+          desc: desc,
+          image: finalImage,
+          endTime: mins > 0 ? Date.now() + mins * 60000 : 0,
+          maxPeople: maxP,
+          active: true,
+          winner: "",
+          createdAt: Date.now(),
+          participants: {}
+        };
+
+        var tgRes = await publishPostToChannel(newRaffle);
+        if (tgRes && tgRes.messageId) {
+          newRaffle.tgToken = tgRes.token;
+          newRaffle.tgChatId = tgRes.chatId;
+          newRaffle.tgMsgId = tgRes.messageId;
+        }
+
+        if (replaceAll) {
+          var newObj = {};
+          newObj[newId] = newRaffle;
+          await fetch(DB_URL + "/raffles.json", {
+            method: "PUT",
+            body: JSON.stringify(newObj)
+          });
+          rafflesMap = newObj;
+        } else {
+          if (rafflesMap.raffle_default && (!rafflesMap.raffle_default.participants || Object.keys(rafflesMap.raffle_default.participants).length === 0)) {
+            await fetch(DB_URL + "/raffles/raffle_default.json", { method: "DELETE" });
+            delete rafflesMap.raffle_default;
+          }
+          await fetch(DB_URL + "/raffles/" + newId + ".json", {
+            method: "PUT",
+            body: JSON.stringify(newRaffle)
+          });
+          rafflesMap[newId] = newRaffle;
+        }
+
+        document.getElementById("admPrizeInput").value = "";
+        document.getElementById("admPostDescInput").value = "";
+        admImgUrlInput.value = "";
+        admImgFileInput.value = "";
+        pendingCompressedImage = "";
+        admImgPreview.classList.add("hidden");
+        document.getElementById("slotDisplay").textContent = "???";
+
+        selectedAdminRaffleId = newId;
+        selectedUserRaffleId = newId;
+        await syncGiveawayState();
+
+        var noticeMsg = "Розыгрыш «" + prize + "» создан!";
+        if (tgRes && tgRes.messageId) {
+          noticeMsg += "<br><br>📢 Пост с кнопкой «😎 Я в деле! (0)» опубликован в канал!";
+        } else if (tgRes && tgRes.error) {
+          noticeMsg += "<br><br>⚠️ В ТГК не отправилось: " + tgRes.error;
+        }
+        showNotice(noticeMsg);
+      } catch (err) {
+        showNotice("Ошибка создания: " + err.message);
+      } finally {
+        btnMain.disabled = false;
+        btnPar.disabled = false;
       }
+    }
 
-      await fetch(DB_URL + "/raffles/" + newId + ".json", {
-        method: "PUT",
-        body: JSON.stringify(newRaffle)
-      });
+    document.getElementById("createRaffleBtn").addEventListener("click", function() {
+      handleCreateRaffle(true);
+    });
 
-      document.getElementById("admPrizeInput").value = "";
-      admImgUrlInput.value = "";
-      admImgFileInput.value = "";
-      pendingCompressedImage = "";
-      admImgPreview.classList.add("hidden");
-      document.getElementById("slotDisplay").textContent = "???";
-
-      selectedAdminRaffleId = newId;
-      selectedUserRaffleId = newId;
-      await syncGiveawayState();
-      showNotice("Розыгрыш «" + prize + "» запущен!");
+    document.getElementById("addParallelBtn").addEventListener("click", function() {
+      handleCreateRaffle(false);
     });
 
     document.getElementById("resetAllRafflesBtn").addEventListener("click", async function() {
@@ -1818,6 +2009,7 @@
         raffle_default: {
           id: "raffle_default",
           prize: "РОЗЫГРЫШ ОТ SIDJEV",
+          desc: "",
           image: "",
           endTime: 0,
           maxPeople: 0,
