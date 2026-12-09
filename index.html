@@ -1443,7 +1443,7 @@
     const MINI_APP_URL = "https://t.me/RollSidjev_bot/roll";
     const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbwPlX4ccmEz9jkP45CEBj4GcjdqPUZB3zy4C29qJxHThVgzSXQIAdLzIkdUIUJ1UWx2ew/exec";
 
-    /* Компактный кодировщик анимации в формат GIF89a */
+    /* Кодировщик GIF89a с единой палитрой до 256 цветов */
     var GifEncoder = (function() {
       function LzwEncoder(width, height, pixels, colorDepth) {
         var initCodeSize = Math.max(2, colorDepth);
@@ -1534,27 +1534,36 @@
         return outBytes;
       }
 
-      function buildPalette(rgba) {
-        var palette = [];
-        var colorMap = new Map();
-        var len = rgba.length;
-        for (var i = 0; i < len; i += 4) {
-          var r = rgba[i] & 0xf0;
-          var g = rgba[i + 1] & 0xf0;
-          var b = rgba[i + 2] & 0xf0;
-          var key = (r << 16) | (g << 8) | b;
-          if (!colorMap.has(key)) {
-            if (palette.length < 128) {
-              colorMap.set(key, palette.length);
-              palette.push([r, g, b]);
-            }
+      function buildGlobalPalette(frames) {
+        var freq = new Map();
+        for (var f = 0; f < frames.length; f++) {
+          var rgba = frames[f].rgba;
+          for (var i = 0; i < rgba.length; i += 4) {
+            var r = rgba[i] & 0xf8;
+            var g = rgba[i + 1] & 0xf8;
+            var b = rgba[i + 2] & 0xf8;
+            var key = (r << 16) | (g << 8) | b;
+            freq.set(key, (freq.get(key) || 0) + 1);
           }
         }
-        if (palette.length < 2) {
-          palette.push([0, 0, 0], [255, 255, 255]);
+
+        var sorted = Array.from(freq.entries()).sort(function(a, b) {
+          return b[1] - a[1];
+        });
+
+        var palette = [];
+        var limit = Math.min(256, sorted.length);
+        for (var i = 0; i < limit; i++) {
+          var k = sorted[i][0];
+          palette.push([(k >>> 16) & 0xff, (k >>> 8) & 0xff, k & 0xff]);
         }
+
+        if (palette.length < 2) {
+          palette.push([24, 27, 34], [255, 255, 255]);
+        }
+
         var palSize = 2;
-        while (palSize < palette.length && palSize < 128) {
+        while (palSize < palette.length && palSize < 256) {
           palSize <<= 1;
         }
         while (palette.length < palSize) {
@@ -1566,26 +1575,33 @@
       function mapPixels(rgba, palette) {
         var count = rgba.length >> 2;
         var indices = new Uint8Array(count);
+        var cache = new Map();
+
         for (var i = 0, p = 0; i < count; i++, p += 4) {
           var r = rgba[p];
           var g = rgba[p + 1];
           var b = rgba[p + 2];
+          var key = (r << 16) | (g << 8) | b;
+          var cached = cache.get(key);
+          if (cached !== undefined) {
+            indices[i] = cached;
+            continue;
+          }
+
           var bestIdx = 0;
-          var bestDist = 1e9;
+          var bestDist = 1e12;
           for (var c = 0; c < palette.length; c++) {
-            var pr = palette[c][0];
-            var pg = palette[c][1];
-            var pb = palette[c][2];
-            var dr = r - pr;
-            var dg = g - pg;
-            var db = b - pb;
-            var dist = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+            var dr = r - palette[c][0];
+            var dg = g - palette[c][1];
+            var db = b - palette[c][2];
+            var dist = dr * dr * 3 + dg * dg * 4 + db * db * 2;
             if (dist < bestDist) {
               bestDist = dist;
               bestIdx = c;
               if (dist === 0) break;
             }
           }
+          cache.set(key, bestIdx);
           indices[i] = bestIdx;
         }
         return indices;
@@ -1600,21 +1616,27 @@
           bytes.push(v & 0xff, (v >>> 8) & 0xff);
         }
 
+        var globalData = buildGlobalPalette(frames);
+        var pal = globalData.palette;
+        var palSize = globalData.size;
+        var colorBits = Math.max(1, Math.min(8, Math.ceil(Math.log2(palSize))));
+        var minCodeSize = Math.max(2, colorBits);
+
         pushStr("GIF89a");
         pushU16(width);
         pushU16(height);
-        bytes.push(0x00, 0x00, 0x00);
+        bytes.push(0x80 | ((colorBits - 1) & 0x07), 0x00, 0x00);
+
+        for (var c = 0; c < palSize; c++) {
+          bytes.push(pal[c][0], pal[c][1], pal[c][2]);
+        }
 
         pushStr("NETSCAPE2.0");
         bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
 
         for (var f = 0; f < frames.length; f++) {
           var frame = frames[f];
-          var delayCs = Math.max(4, Math.round((frame.delayMs || 100) / 10));
-          var palData = buildPalette(frame.rgba);
-          var pal = palData.palette;
-          var palSize = palData.size;
-          var colorBits = Math.log2(palSize) | 0;
+          var delayCs = Math.max(3, Math.round((frame.delayMs || 80) / 10));
           var indexed = mapPixels(frame.rgba, pal);
 
           bytes.push(0x21, 0xf9, 0x04, 0x04);
@@ -1626,13 +1648,8 @@
           pushU16(0);
           pushU16(width);
           pushU16(height);
-          bytes.push(0x80 | (colorBits - 1));
+          bytes.push(0x00);
 
-          for (var c = 0; c < palSize; c++) {
-            bytes.push(pal[c][0], pal[c][1], pal[c][2]);
-          }
-
-          var minCodeSize = Math.max(2, colorBits);
           bytes.push(minCodeSize);
           var lzwData = LzwEncoder(width, height, indexed, minCodeSize);
           var pos = 0;
@@ -2009,11 +2026,10 @@
       return btoa(parts.join(""));
     }
 
-    /* Отрисовка сцены рулетки ROLLSIDJEV в стиле эталонного макета */
+    /* Отрисовка барабана рулетки ROLLSIDJEV с никами участников и победителем */
     function drawRollSidjevScene(ctx, w, h, visibleRows, winnerNick, isFinal, tick, scrollOffset) {
       ctx.clearRect(0, 0, w, h);
 
-      // Земляной фон с текстурой блоков
       var dirtGrad = ctx.createLinearGradient(0, 22, 0, h - 14);
       dirtGrad.addColorStop(0, "#755034");
       dirtGrad.addColorStop(0.5, "#614129");
@@ -2034,7 +2050,6 @@
         ctx.fillRect(dx2, dy2, 6, 4);
       }
 
-      // Боковые и нижние каменные блоки
       var wallW = 24;
       function drawStoneBlock(bx, by, bw, bh) {
         ctx.fillStyle = "#2b2d30";
@@ -2056,7 +2071,6 @@
         drawStoneBlock(wx, h - 18, 28, 18);
       }
 
-      // Золотые метки на боковых стенах на уровне центра строки
       var midGoldY = Math.floor(h * 0.49) - 7;
       ctx.fillStyle = "#3d2605";
       ctx.fillRect(0, midGoldY - 1, wallW, 16);
@@ -2072,7 +2086,6 @@
       ctx.fillStyle = "#ffe680";
       ctx.fillRect(w - wallW + 4, midGoldY + 2, wallW - 8, 4);
 
-      // Верхняя полоса с травой и землёй
       ctx.fillStyle = "#775236";
       ctx.fillRect(0, 10, w, 13);
       ctx.fillStyle = "#4d9e22";
@@ -2087,14 +2100,13 @@
         ctx.fillRect(gx + 3, 10, 4, dropH - 12);
       }
 
-      // Каменная плашка с короной и логотипом ROLLSIDJEV
-      var badgeW = 224;
+      var badgeW = 232;
       var badgeH = 30;
       var badgeX = Math.floor((w - badgeW) / 2);
       var badgeY = 7;
 
       drawStoneBlock(badgeX, badgeY, badgeW, badgeH);
-      ctx.fillStyle = "#46494e";
+      ctx.fillStyle = "#3f4247";
       ctx.fillRect(badgeX + 5, badgeY + 5, badgeW - 10, badgeH - 10);
 
       var crownX = Math.floor(w / 2) - 16;
@@ -2110,7 +2122,7 @@
       ctx.fillStyle = "#e53935";
       ctx.fillRect(crownX + 15, crownY + 4, 2, 2);
 
-      ctx.font = 'bold 12.5px "Press Start 2P", monospace';
+      ctx.font = 'bold 12px "Press Start 2P", monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#2b1702";
@@ -2118,8 +2130,7 @@
       ctx.fillStyle = "#ffd54f";
       ctx.fillText("ROLLSIDJEV", Math.floor(w / 2), badgeY + badgeH / 2);
 
-      // Тёмный барабан с металлической рамкой по центру экрана
-      var drumX = 86;
+      var drumX = 82;
       var drumY = 44;
       var drumW = w - drumX * 2;
       var drumH = h - 72;
@@ -2130,13 +2141,13 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(drumX - 5, drumY - 5, drumW + 10, drumH + 10);
 
-      ctx.fillStyle = "#181b22";
+      ctx.fillStyle = "#161920";
       ctx.fillRect(drumX, drumY, drumW, drumH);
 
       var rowCount = 5;
       var rowH = drumH / rowCount;
       var centerIdx = 2;
-      var yShift = isFinal ? 0 : Math.round((scrollOffset || 0) * (rowH * 0.45));
+      var yShift = isFinal ? 0 : Math.round((scrollOffset || 0) * (rowH * 0.55));
 
       ctx.save();
       ctx.beginPath();
@@ -2150,8 +2161,8 @@
         var isCenter = (r === centerIdx);
 
         var shade = isCenter
-          ? "#3b3421"
-          : (Math.abs(r - centerIdx) === 1 ? "#2b303c" : "#21252f");
+          ? (isFinal ? "#243d19" : "#3d331a")
+          : (Math.abs(r - centerIdx) === 1 ? "#2b313d" : "#202530");
         ctx.fillStyle = shade;
         ctx.fillRect(drumX + 3, ry + 1, drumW - 6, rowH - 2);
 
@@ -2160,7 +2171,6 @@
           ctx.fillRect(drumX + 4, ry + rowH - 2, drumW - 8, 2);
         }
 
-        // Пиксельный аватар игрока
         var avSize = Math.min(20, Math.floor(rowH - 6));
         var avX = drumX + 10;
         var avY = Math.floor(ry + (rowH - avSize) / 2);
@@ -2178,32 +2188,32 @@
         ctx.fillRect(avX + 4, avY + 10, 3, 3);
         ctx.fillRect(avX + 12, avY + 10, 3, 3);
 
-        // Имя участника
         ctx.textAlign = "left";
-        ctx.font = isCenter ? 'bold 12px "Rubik", sans-serif' : 'bold 10.5px "Rubik", sans-serif';
-        ctx.fillStyle = isCenter ? (isFinal ? "#7fff3f" : "#ffe066") : "#d6dbe6";
-        var displayName = nick.length > 17 ? (nick.slice(0, 16) + "…") : nick;
+        ctx.textBaseline = "middle";
+        ctx.font = isCenter ? 'bold 12.5px "Rubik", sans-serif' : 'bold 11px "Rubik", sans-serif';
+        ctx.fillStyle = "#0e1116";
+        var displayName = nick.length > 18 ? (nick.slice(0, 17) + "…") : nick;
+        ctx.fillText(displayName, avX + avSize + 10, ry + rowH / 2 + 2);
+        ctx.fillStyle = isCenter ? (isFinal ? "#8aff47" : "#ffe57f") : "#e2e7f0";
         ctx.fillText(displayName, avX + avSize + 9, ry + rowH / 2 + 1);
 
-        // Иконка билета в центральной строке
         if (isCenter) {
-          ctx.fillStyle = "#ffca28";
+          ctx.fillStyle = isFinal ? "#76ff03" : "#ffca28";
           ctx.fillRect(drumX + drumW - 24, ry + Math.floor(rowH / 2) - 5, 13, 10);
-          ctx.fillStyle = "#fff8e1";
+          ctx.fillStyle = "#ffffff";
           ctx.fillRect(drumX + drumW - 21, ry + Math.floor(rowH / 2) - 3, 7, 5);
         }
       }
 
       ctx.restore();
 
-      // Золотая рамка выделения центральной строки и стрелки по краям барабана
       var cTop = drumY + centerIdx * rowH;
-      ctx.strokeStyle = "#ffd54f";
+      ctx.strokeStyle = isFinal ? "#8aff47" : "#ffd54f";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(drumX + 2, cTop + 1, drumW - 4, rowH - 2);
 
       var midY = cTop + rowH / 2;
-      ctx.fillStyle = "#ffca28";
+      ctx.fillStyle = isFinal ? "#8aff47" : "#ffca28";
       ctx.beginPath();
       ctx.moveTo(drumX - 12, midY - 6);
       ctx.lineTo(drumX - 2, midY);
@@ -2218,90 +2228,83 @@
       ctx.closePath();
       ctx.fill();
 
-      // Левая сторона: XP, зелёный изумруд и золотой слиток
       var xpBob = ((tick % 3) - 1);
       ctx.fillStyle = "#164506";
       ctx.beginPath();
-      ctx.arc(44, 64 + xpBob, 12, 0, Math.PI * 2);
+      ctx.arc(42, 64 + xpBob, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#76e827";
       ctx.beginPath();
-      ctx.arc(44, 64 + xpBob, 10, 0, Math.PI * 2);
+      ctx.arc(42, 64 + xpBob, 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#164506";
       ctx.font = 'bold 8px "Rubik", sans-serif';
       ctx.textAlign = "center";
-      ctx.fillText("XP", 44, 64 + xpBob);
+      ctx.fillText("XP", 42, 64 + xpBob);
 
       ctx.fillStyle = "#52bd1c";
       ctx.beginPath();
-      ctx.arc(40, 96 - xpBob, 9, 0, Math.PI * 2);
+      ctx.arc(38, 96 - xpBob, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#164506";
       ctx.font = 'bold 7px "Rubik", sans-serif';
-      ctx.fillText("XP", 40, 96 - xpBob);
+      ctx.fillText("XP", 38, 96 - xpBob);
 
-      // Изумруд
       ctx.fillStyle = "#005c2e";
-      ctx.fillRect(34, 122, 16, 15);
+      ctx.fillRect(32, 122, 16, 15);
       ctx.fillStyle = "#00e676";
-      ctx.fillRect(36, 124, 12, 11);
+      ctx.fillRect(34, 124, 12, 11);
       ctx.fillStyle = "#b9f6ca";
-      ctx.fillRect(38, 126, 5, 4);
+      ctx.fillRect(36, 126, 5, 4);
 
-      // Золотой слиток слева внизу
       ctx.fillStyle = "#5d3a00";
-      ctx.fillRect(34, 148, 22, 11);
+      ctx.fillRect(32, 148, 22, 11);
       ctx.fillStyle = "#ffb300";
-      ctx.fillRect(36, 150, 18, 7);
+      ctx.fillRect(34, 150, 18, 7);
       ctx.fillStyle = "#ffe57f";
-      ctx.fillRect(37, 151, 16, 2);
+      ctx.fillRect(35, 151, 16, 2);
 
-      // Правая сторона: билет, золотые слитки и алмазная кирка
       ctx.fillStyle = "#5d3a00";
-      ctx.fillRect(w - 58, 56, 18, 12);
+      ctx.fillRect(w - 56, 56, 18, 12);
       ctx.fillStyle = "#ffd54f";
-      ctx.fillRect(w - 56, 58, 14, 8);
+      ctx.fillRect(w - 54, 58, 14, 8);
 
       ctx.fillStyle = "#5d3a00";
-      ctx.fillRect(w - 60, 96, 22, 11);
+      ctx.fillRect(w - 58, 96, 22, 11);
       ctx.fillStyle = "#ffb300";
-      ctx.fillRect(w - 58, 98, 18, 7);
+      ctx.fillRect(w - 56, 98, 18, 7);
       ctx.fillStyle = "#ffe57f";
-      ctx.fillRect(w - 57, 99, 16, 2);
+      ctx.fillRect(w - 55, 99, 16, 2);
 
-      // Алмазная кирка
       ctx.fillStyle = "#3b2314";
-      ctx.fillRect(w - 50, 134, 4, 16);
-      ctx.fillRect(w - 46, 138, 4, 12);
+      ctx.fillRect(w - 48, 134, 4, 16);
+      ctx.fillRect(w - 44, 138, 4, 12);
       ctx.fillStyle = "#26c6da";
-      ctx.fillRect(w - 56, 126, 18, 5);
-      ctx.fillRect(w - 42, 129, 5, 11);
+      ctx.fillRect(w - 54, 126, 18, 5);
+      ctx.fillRect(w - 40, 129, 5, 11);
       ctx.fillStyle = "#b2ebf2";
-      ctx.fillRect(w - 54, 127, 13, 2);
+      ctx.fillRect(w - 52, 127, 13, 2);
 
-      // Искры
       ctx.fillStyle = "#84ffff";
       var spShift = (tick % 2 === 0) ? 0 : 2;
-      ctx.fillRect(68, 54 + spShift, 6, 2);
-      ctx.fillRect(70, 52 + spShift, 2, 6);
-      ctx.fillRect(w - 72, 74 - spShift, 6, 2);
-      ctx.fillRect(w - 70, 72 - spShift, 2, 6);
-      ctx.fillRect(w - 70, 146 + spShift, 6, 2);
-      ctx.fillRect(w - 68, 144 + spShift, 2, 6);
+      ctx.fillRect(65, 54 + spShift, 6, 2);
+      ctx.fillRect(67, 52 + spShift, 2, 6);
+      ctx.fillRect(w - 69, 74 - spShift, 6, 2);
+      ctx.fillRect(w - 67, 72 - spShift, 2, 6);
+      ctx.fillRect(w - 67, 146 + spShift, 6, 2);
+      ctx.fillRect(w - 65, 144 + spShift, 2, 6);
 
-      // Лента внизу: "ПОБЕДИТЕЛЬ ВЫБРАН!"
-      var bannerW = 216;
+      var bannerW = 224;
       var bannerH = 22;
       var bannerX = Math.floor((w - bannerW) / 2);
       var bannerY = h - bannerH - 3;
 
-      ctx.fillStyle = "#3b2304";
+      ctx.fillStyle = "#2b1802";
       ctx.fillRect(bannerX - 2, bannerY - 2, bannerW + 4, bannerH + 4);
       var ribbonGrad = ctx.createLinearGradient(0, bannerY, 0, bannerY + bannerH);
       ribbonGrad.addColorStop(0, "#ffd54f");
-      ribbonGrad.addColorStop(0.5, "#ffb300");
-      ribbonGrad.addColorStop(1, "#e68a00");
+      ribbonGrad.addColorStop(0.5, "#f5a600");
+      ribbonGrad.addColorStop(1, "#cc7a00");
       ctx.fillStyle = ribbonGrad;
       ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
 
@@ -2312,32 +2315,32 @@
       ctx.font = 'bold 8.5px "Press Start 2P", monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#3e2200";
+      ctx.fillStyle = "#2b1600";
       ctx.fillText(
-        "ПОБЕДИТЕЛЬ ВЫБРАН!",
+        isFinal ? "ПОБЕДИТЕЛЬ ВЫБРАН!" : "КРУТИМ РУЛЕТКУ...",
         Math.floor(w / 2) + 1,
         bannerY + bannerH / 2 + 1
       );
       ctx.fillStyle = "#ffffff";
       ctx.fillText(
-        "ПОБЕДИТЕЛЬ ВЫБРАН!",
+        isFinal ? "ПОБЕДИТЕЛЬ ВЫБРАН!" : "КРУТИМ РУЛЕТКУ...",
         Math.floor(w / 2),
         bannerY + bannerH / 2
       );
     }
 
     function generateWinnerGifBase64(participantsList, winnerNick) {
-      var w = 384;
-      var h = 204;
+      var w = 400;
+      var h = 212;
       var canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
       var ctx = canvas.getContext("2d");
 
       var nicks = (participantsList || [])
-        .map(function(p) { return p && p.twitch ? String(p.twitch) : ""; })
+        .map(function(p) { return p && p.twitch ? String(p.twitch).trim() : ""; })
         .filter(Boolean);
-      if (nicks.indexOf(winnerNick) === -1 && winnerNick) {
+      if (winnerNick && nicks.indexOf(winnerNick) === -1) {
         nicks.push(winnerNick);
       }
       if (!nicks.length) {
@@ -2345,27 +2348,29 @@
       }
 
       var frames = [];
-      var totalFrames = 14;
+      var totalFrames = 24;
       for (var i = 0; i < totalFrames; i++) {
-        var isLast = (i === totalFrames - 1);
-        var centerName = isLast
+        var isFinal = (i >= totalFrames - 5);
+        var centerName = isFinal
           ? winnerNick
-          : nicks[(i * 2 + (i % nicks.length)) % nicks.length];
+          : nicks[(i * 3 + Math.floor(i / 2)) % nicks.length];
 
         var rows = [];
         for (var r = 0; r < 5; r++) {
           if (r === 2) {
             rows.push(centerName);
           } else {
-            var idx = (i + r + 1) % nicks.length;
+            var offsetStep = (r - 2 + nicks.length) % nicks.length;
+            var idx = (i + offsetStep + (r > 2 ? 1 : 0)) % nicks.length;
             rows.push(nicks[idx]);
           }
         }
 
-        var scrollOffset = isLast ? 0 : (((i % 3) - 1) * 0.65);
-        drawRollSidjevScene(ctx, w, h, rows, winnerNick, isLast, i, scrollOffset);
+        var scrollOffset = isFinal ? 0 : Math.sin((i / totalFrames) * Math.PI * 6) * 0.7;
+        drawRollSidjevScene(ctx, w, h, rows, winnerNick, isFinal, i, scrollOffset);
         var imgData = ctx.getImageData(0, 0, w, h);
-        var delay = isLast ? 900 : (i < 7 ? 85 : 135);
+
+        var delay = isFinal ? 360 : (i < 10 ? 65 : (i < 17 ? 105 : 165));
         frames.push({
           rgba: imgData.data,
           delayMs: delay
