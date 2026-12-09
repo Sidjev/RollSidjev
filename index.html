@@ -1216,13 +1216,18 @@
               </div>
 
               <div class="form-group">
+                <label class="field-label" for="tgNickInput">Ник в Telegram (без @)</label>
+                <input type="text" id="tgNickInput" placeholder="Sidjev" autocomplete="off" enterkeyhint="next" required />
+              </div>
+
+              <div class="form-group">
                 <label class="field-label" for="phoneInput">Номер телефона (вручную или через кнопку TG)</label>
                 <div class="phone-row">
                   <input type="tel" id="phoneInput" placeholder="+7 999 000-00-00" inputmode="tel" autocomplete="tel" enterkeyhint="done" required />
                   <button type="button" class="btn-tg" id="tgPhoneBtn" title="Привязать номер из Telegram" style="min-width: 96px; font-family: 'Rubik', sans-serif; font-size: 11px;">📱 Из TG</button>
                 </div>
                 <div style="font-size: 10px; color: #d5d8de; margin-top: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.7);">
-                  🔒 Другие участники видят только твой ник Twitch, номер скрыт.
+                  🔒 Другие участники видят только твой ник Twitch; Telegram и номер скрыты.
                 </div>
               </div>
 
@@ -1247,6 +1252,7 @@
             <div id="returningBlock" class="hidden">
               <div class="saved-box">
                 <div><span>Twitch:</span> <strong id="savedTwitch"></strong></div>
+                <div><span>Telegram:</span> <strong id="savedTgNick"></strong></div>
                 <div><span>Телефон:</span> <strong id="savedPhone"></strong></div>
               </div>
               <button type="button" class="btn-primary" id="quickJoinBtn">
@@ -1521,6 +1527,7 @@
     var modalText = document.getElementById("modalText");
     var modalCloseBtn = document.getElementById("modalCloseBtn");
     var twitchInput = document.getElementById("twitchInput");
+    var tgNickInput = document.getElementById("tgNickInput");
     var phoneInput = document.getElementById("phoneInput");
     var tgPhoneBtn = document.getElementById("tgPhoneBtn");
     var quickJoinBtn = document.getElementById("quickJoinBtn");
@@ -1869,16 +1876,38 @@
       }).join("");
     }
 
+    function cleanTgNick(raw) {
+      return String(raw || "").trim().replace(/^@+/, "");
+    }
+
+    if (tgNickInput) {
+      tgNickInput.addEventListener("input", function() {
+        if (this.value.indexOf("@") !== -1) {
+          this.value = this.value.replace(/@+/g, "");
+        }
+      });
+      var initTgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username;
+      if (initTgUser && !tgNickInput.value) {
+        tgNickInput.value = cleanTgNick(initTgUser);
+      }
+    }
+
     function renderUserForm() {
       var savedUser = loadSaved();
-      if (savedUser && savedUser.twitch && savedUser.phone) {
+      if (savedUser && savedUser.twitch && savedUser.phone && savedUser.tgNick) {
         regForm.classList.add("hidden");
         returningBlock.classList.remove("hidden");
         document.getElementById("savedTwitch").textContent = savedUser.twitch;
+        document.getElementById("savedTgNick").textContent = savedUser.tgNick;
         document.getElementById("savedPhone").textContent = savedUser.phone;
       } else {
         regForm.classList.remove("hidden");
         returningBlock.classList.add("hidden");
+        if (savedUser) {
+          if (savedUser.twitch && !twitchInput.value) twitchInput.value = savedUser.twitch;
+          if (savedUser.phone && !phoneInput.value) phoneInput.value = savedUser.phone;
+          if (savedUser.tgNick && !tgNickInput.value) tgNickInput.value = cleanTgNick(savedUser.tgNick);
+        }
       }
     }
     renderUserForm();
@@ -2164,7 +2193,8 @@
             var masked = showPhonesInAdmin
               ? escapeHtml(p.phone)
               : (String(p.phone || "").slice(0, 4) + "***" + String(p.phone || "").slice(-2));
-            return "🎟️ Билет #" + (i + 1) + " — <b>" + escapeHtml(p.twitch) + "</b> <span style='color:#ffe066;'>(" + masked + ")</span>";
+            var tgDisplay = p.tgNick ? escapeHtml(cleanTgNick(p.tgNick)) : (p.tgUser && p.tgUser !== "гость" ? escapeHtml(cleanTgNick(p.tgUser)) : "—");
+            return "🎟️ Билет #" + (i + 1) + " — <b>" + escapeHtml(p.twitch) + "</b> • TG: <span style='color:#7df9ff;'>" + tgDisplay + "</span> <span style='color:#ffe066;'>(" + masked + ")</span>";
           })
           .join("<br>");
       }
@@ -2236,7 +2266,7 @@
       }
     });
 
-    async function sendToGiveaway(twitch, phone) {
+    async function sendToGiveaway(twitch, tgNick, phone) {
       if (isSending) return;
       isSending = true;
       submitBtn.disabled = true;
@@ -2260,14 +2290,16 @@
           return;
         }
 
+        var cleanTg = cleanTgNick(tgNick);
         var key = twitch.toLowerCase();
         var entry = {
           twitch: twitch,
+          tgNick: cleanTg,
           phone: phone,
           phoneSource: phoneBoundViaTg ? "telegram" : "manual",
           tgId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
             ? String(tg.initDataUnsafe.user.id) : "",
-          tgUser: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username) || "гость",
+          tgUser: cleanTg || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username) || "гость",
           time: Date.now()
         };
 
@@ -2315,10 +2347,15 @@
       showError("");
 
       var twitch = twitchInput.value.trim();
+      var tgNick = cleanTgNick(tgNickInput.value);
       var phone = phoneInput.value.trim();
 
       if (!validateTwitch(twitch)) {
         showError("Ник Twitch: 3–25 символов (латиница, цифры, _).");
+        return;
+      }
+      if (!/^[a-zA-Z0-9_]{3,32}$/.test(tgNick)) {
+        showError("Ник Telegram: 3–32 символа без @ (например: Sidjev).");
         return;
       }
       if (!phone || normalizePhone(phone).length < 6) {
@@ -2330,18 +2367,18 @@
         return;
       }
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ twitch: twitch, phone: phone }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ twitch: twitch, tgNick: tgNick, phone: phone }));
       renderUserForm();
-      sendToGiveaway(twitch, phone);
+      sendToGiveaway(twitch, tgNick, phone);
     });
 
     quickJoinBtn.addEventListener("click", function() {
       var savedUser = loadSaved();
-      if (!savedUser) {
+      if (!savedUser || !savedUser.tgNick) {
         renderUserForm();
         return;
       }
-      sendToGiveaway(savedUser.twitch, savedUser.phone);
+      sendToGiveaway(savedUser.twitch, savedUser.tgNick, savedUser.phone);
     });
 
     resetDataBtn.addEventListener("click", function() {
