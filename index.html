@@ -1188,20 +1188,6 @@
 
         <!-- ЭКРАН 1: ДЛЯ УЧАСТНИКОВ РОЗЫГРЫША -->
         <div id="userView">
-          <!-- Переключатель: Активные розыгрыши / Мои розыгрыши -->
-          <div class="top-nav-bar">
-            <button type="button" class="nav-mode-btn active" id="tabActiveRafflesBtn">🎲 Активные</button>
-            <button type="button" class="nav-mode-btn" id="tabMyRafflesBtn">🎟️ Мои розыгрыши</button>
-          </div>
-
-          <!-- Вкладка: Мои розыгрыши (билеты и статусы) -->
-          <div id="myRafflesSection" class="hidden">
-            <div class="my-raffles-box" id="myRafflesList">
-              Загрузка ваших билетов...
-            </div>
-          </div>
-
-          <!-- Вкладка: Активные розыгрыши -->
           <div id="activeRafflesSection">
             <div id="userRaffleTabs" class="raffle-tabs hidden"></div>
 
@@ -1272,14 +1258,25 @@
 
           <div class="streamer-footer">
             <button type="button" class="btn-streamer-open" id="openAdminLoginBtn" onclick="openStreamerModal()">
-              ⚙️ Панель стримера
+              ⚙️ Админка
             </button>
           </div>
         </div>
 
-        <!-- ЭКРАН 2: ПАНЕЛЬ СТРИМЕРА И РУЛЕТКА-РАНДОМАЙЗЕР -->
+        <!-- ЭКРАН 2: АДМИНКА -->
         <div id="adminView" class="hidden">
-          <h1>РАНДОМАЙЗЕР<br>SIDJEV</h1>
+          <h1>АДМИНКА<br>SIDJEV</h1>
+
+          <div class="top-nav-bar">
+            <button type="button" class="nav-mode-btn active" id="tabActiveRafflesBtn">🎲 Активные</button>
+            <button type="button" class="nav-mode-btn" id="tabMyRafflesBtn">🎟️ Мои розыгрыши</button>
+          </div>
+
+          <div id="myRafflesSection" class="hidden">
+            <div class="my-raffles-box" id="myRafflesList">
+              Загрузка ваших билетов...
+            </div>
+          </div>
 
           <div id="adminRaffleTabs" class="raffle-tabs"></div>
 
@@ -1560,12 +1557,11 @@
     var selectedAdminRaffleId = Object.keys(rafflesMap)[0] || "raffle_default";
     var pendingCompressedImage = "";
 
-    // Переключение между "Активные" и "Мои розыгрыши"
+    // Переключение между "Активные" и "Мои розыгрыши" внутри админки
     document.getElementById("tabActiveRafflesBtn").addEventListener("click", function() {
       activeUserMode = "active";
       document.getElementById("tabActiveRafflesBtn").classList.add("active");
       document.getElementById("tabMyRafflesBtn").classList.remove("active");
-      document.getElementById("activeRafflesSection").classList.remove("hidden");
       document.getElementById("myRafflesSection").classList.add("hidden");
       updateAllUI();
     });
@@ -1574,7 +1570,6 @@
       activeUserMode = "mine";
       document.getElementById("tabMyRafflesBtn").classList.add("active");
       document.getElementById("tabActiveRafflesBtn").classList.remove("active");
-      document.getElementById("activeRafflesSection").classList.add("hidden");
       document.getElementById("myRafflesSection").classList.remove("hidden");
       renderMyRaffles();
     });
@@ -1623,8 +1618,7 @@
 
       var caption = "<b>" + escapeHtml(raffle.prize) + "</b>";
       if (raffle.desc) {
-        caption += "
-" + escapeHtml(raffle.desc);
+        caption += "\n" + escapeHtml(raffle.desc);
       }
 
       var miniAppUrl = "https://t.me/" + BOT_USERNAME;
@@ -1928,8 +1922,7 @@
         : [];
 
       document.getElementById("giveawayTitle").innerHTML =
-        (curRaffle.prize || "РОЗЫГРЫШ ОТ SIDJEV").replace(/
-/g, "<br>");
+        (curRaffle.prize || "РОЗЫГРЫШ ОТ SIDJEV").replace(/\n/g, "<br>");
 
       var subEl = document.getElementById("subtitleText");
       if (curRaffle.desc) {
@@ -2266,7 +2259,7 @@
           slotDisplay.style.color = "#7fff3f";
           slotDisplay.innerHTML =
             "🏆 БИЛЕТ №" + winningTicket + "<br>" +
-            '<span style="font-size:10.5px;color:#fff;font-family:'Rubik',sans-serif;">' +
+            '<span style="font-size:10.5px;color:#fff;font-family:\'Rubik\',sans-serif;">' +
             escapeHtml(winner.twitch) + " • " + escapeHtml(winner.phone) + "</span>";
           spinBtn.disabled = false;
 
