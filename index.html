@@ -856,6 +856,37 @@
       color: #7df9ff;
     }
 
+    .post-preview-box {
+      background: #282a2d;
+      border: 2.5px solid #1c1d1f;
+      border-radius: 4px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: left;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #eef0f3;
+    }
+
+    .post-preview-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffe066;
+      margin-bottom: 6px;
+    }
+
+    .post-preview-btn-mock {
+      margin-top: 8px;
+      background: #3a3d42;
+      border: 1px solid #5a5e66;
+      border-radius: 4px;
+      padding: 6px 8px;
+      text-align: center;
+      font-weight: 700;
+      color: #7df9ff;
+      font-size: 11.5px;
+    }
+
     .results-summary-box {
       background: #2f3134;
       border: 2.5px solid #222325;
@@ -1340,6 +1371,15 @@
               </div>
             </div>
 
+            <div class="post-preview-box" id="postPreviewCard">
+              <div class="post-preview-title">👁️ ПРЕДПРОСМОТР ПОСТА В ТГК</div>
+              <div id="postPreviewImageBox" class="prize-image-wrap hidden" style="max-height: 95px; margin-bottom: 8px;">
+                <img id="postPreviewImageEl" src="" alt="Превью фото" style="max-height: 95px;" />
+              </div>
+              <div id="postPreviewBody" style="white-space: pre-line;"></div>
+              <div class="post-preview-btn-mock" id="postPreviewBtnMock">😎 Я в деле!</div>
+            </div>
+
             <div class="phone-row">
               <div class="form-group" style="flex: 1;">
                 <label class="field-label" for="admMinutesInput">Мин (0=ручн)</label>
@@ -1401,7 +1441,7 @@
     const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
     const ADMIN_PASSWORD = "sidjev777";
     const MINI_APP_URL = "https://t.me/RollSidjev_bot/app";
-    const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbyAhSjhMVv55ObCoMLKQk2L1uYZ_5W2mI2XLI-qLXXk5l8Y488Uq74bUUFsP0PcNm69sw/exec";
+    const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbzbhz6zQijLSZzWO4rTSWT-YF0ocdUdenfZ102dUK2hu7Yv2Rj1K10ohV_ek2AexFs0pg/exec";
 
     (function populateAtmosphere() {
       var starsContainer = document.getElementById("nightStars");
@@ -1545,6 +1585,7 @@
         closeStreamerModal();
         userView.classList.add("hidden");
         adminView.classList.remove("hidden");
+        updatePostPreview();
         syncGiveawayState();
       } else if (err) {
         err.textContent = "Неверный пароль!";
@@ -1597,9 +1638,9 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
     }
 
     function normalizeBotToken(rawToken) {
@@ -1615,20 +1656,60 @@
       return ch;
     }
 
-    async function uploadDataUrlToPublicHost(dataUrl) {
-      try {
-        var res = await fetch(dataUrl);
-        var blob = await res.blob();
-        var fd = new FormData();
-        fd.append("file", blob, "prize.jpg");
-        var up = await fetch("https://0x0.st", {
-          method: "POST",
-          body: fd
-        });
-        var txt = (await up.text()).trim();
-        if (txt.indexOf("http") === 0) return txt;
-      } catch (e) {}
-      return "";
+    function getDraftRaffleData() {
+      var prize = document.getElementById("admPrizeInput").value.trim() || "РОЗЫГРЫШ ОТ SIDJEV";
+      var desc = document.getElementById("admPostDescInput").value.trim();
+      var mins = parseInt(document.getElementById("admMinutesInput").value, 10) || 0;
+      var maxP = parseInt(document.getElementById("admMaxInput").value, 10) || 0;
+      var replyMins = parseInt(document.getElementById("admReplyMinutesInput").value, 10) || 15;
+      var rawUrl = document.getElementById("admImgUrlInput").value.trim();
+      var image = pendingCompressedImage || (rawUrl.indexOf("http") === 0 ? rawUrl : "");
+      return {
+        prize: prize,
+        desc: desc,
+        image: image,
+        btnLabel: getSelectedBtnLabel(null),
+        endTime: mins > 0 ? Date.now() + mins * 60000 : 0,
+        maxPeople: maxP,
+        replyMinutes: replyMins
+      };
+    }
+
+    function updatePostPreview() {
+      var draft = getDraftRaffleData();
+      var bodyEl = document.getElementById("postPreviewBody");
+      var btnMockEl = document.getElementById("postPreviewBtnMock");
+      var imgBox = document.getElementById("postPreviewImageBox");
+      var imgEl = document.getElementById("postPreviewImageEl");
+      if (!bodyEl) return;
+
+      var lines = [];
+      lines.push("🎁 РОЗЫГРЫШ: " + draft.prize);
+      if (draft.desc) {
+        lines.push("");
+        lines.push(draft.desc);
+      }
+      lines.push("");
+      lines.push("🏆 Победителей: 1");
+      if (draft.endTime > 0) {
+        var minsLeft = Math.max(1, Math.ceil((draft.endTime - Date.now()) / 60000));
+        lines.push("⏳ Итоги через: ~" + minsLeft + " мин.");
+      } else {
+        lines.push("⏳ Итоги: в прямом эфире / по команде стримера");
+      }
+      lines.push("📩 На ответ победителю: " + draft.replyMinutes + " мин.");
+      bodyEl.textContent = lines.join("\n");
+
+      if (btnMockEl) {
+        btnMockEl.textContent = draft.btnLabel;
+      }
+
+      if (draft.image && imgBox && imgEl) {
+        imgEl.src = draft.image;
+        imgBox.classList.remove("hidden");
+      } else if (imgBox) {
+        imgBox.classList.add("hidden");
+      }
     }
 
     function formatGiveawayStartHtml(raffle) {
@@ -1720,30 +1801,15 @@
     }
 
     async function callTelegramMethod(cleanToken, method, payloadObj) {
-      if (TG_PROXY_URL && TG_PROXY_URL.trim()) {
-        var proxyRes = await fetch(TG_PROXY_URL.trim(), {
-          method: "POST",
-          body: JSON.stringify({
-            token: cleanToken,
-            method: method,
-            payload: payloadObj
-          })
-        });
-        return await proxyRes.json();
-      }
-
-      var params = new URLSearchParams();
-      Object.keys(payloadObj).forEach(function(k) {
-        if (payloadObj[k] !== undefined && payloadObj[k] !== null && payloadObj[k] !== "") {
-          params.append(k, String(payloadObj[k]));
-        }
-      });
-
-      var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/" + method, {
+      var proxyRes = await fetch(TG_PROXY_URL, {
         method: "POST",
-        body: params
+        body: JSON.stringify({
+          token: cleanToken,
+          method: method,
+          payload: payloadObj
+        })
       });
-      return await res.json();
+      return await proxyRes.json();
     }
 
     async function publishPostToChannel(raffle) {
@@ -1752,13 +1818,6 @@
       var chatId = normalizeChannelId(conf.channel);
       if (!cleanToken || !chatId) {
         return { error: "Укажите токен бота и @канал в блоке «Автопост в Telegram-канал»" };
-      }
-
-      var photoUrl = "";
-      if (raffle.image && raffle.image.indexOf("http") === 0) {
-        photoUrl = raffle.image;
-      } else if (raffle.image && raffle.image.indexOf("data:image") === 0) {
-        photoUrl = await uploadDataUrlToPublicHost(raffle.image);
       }
 
       var caption = formatGiveawayStartHtml(raffle);
@@ -1771,16 +1830,16 @@
         ]]
       });
 
-      var endpoint = "sendMessage";
+      var hasPhoto = Boolean(raffle.image && (raffle.image.indexOf("http") === 0 || raffle.image.indexOf("data:image") === 0));
+      var endpoint = hasPhoto ? "sendPhoto" : "sendMessage";
       var payload = {
         chat_id: chatId,
         parse_mode: "HTML",
         reply_markup: replyMarkupStr
       };
 
-      if (photoUrl) {
-        endpoint = "sendPhoto";
-        payload.photo = photoUrl;
+      if (hasPhoto) {
+        payload.photo = raffle.image;
         payload.caption = caption;
       } else {
         payload.text = caption;
@@ -1793,7 +1852,7 @@
             token: cleanToken,
             chatId: chatId,
             messageId: json.result.message_id,
-            photoSent: Boolean(photoUrl)
+            photoSent: hasPhoto
           };
         }
         return { error: (json && json.description) || "Telegram API вернул ошибку" };
@@ -1815,13 +1874,6 @@
       var chatId = normalizeChannelId((raffle && raffle.tgChatId) || conf.channel);
       if (!cleanToken || !chatId) return null;
 
-      var photoUrl = "";
-      if (raffle && raffle.image && raffle.image.indexOf("http") === 0) {
-        photoUrl = raffle.image;
-      } else if (raffle && raffle.image && raffle.image.indexOf("data:image") === 0) {
-        photoUrl = await uploadDataUrlToPublicHost(raffle.image);
-      }
-
       var textHtml = formatGiveawayResultsHtml(raffle, winnerNick, replyMins);
       var replyMarkupStr = JSON.stringify({
         inline_keyboard: [[
@@ -1829,23 +1881,13 @@
         ]]
       });
 
-      var endpoint = "sendMessage";
-      var payload = {
-        chat_id: chatId,
-        parse_mode: "HTML",
-        reply_markup: replyMarkupStr
-      };
-
-      if (photoUrl) {
-        endpoint = "sendPhoto";
-        payload.photo = photoUrl;
-        payload.caption = textHtml;
-      } else {
-        payload.text = textHtml;
-      }
-
       try {
-        var json = await callTelegramMethod(cleanToken, endpoint, payload);
+        var json = await callTelegramMethod(cleanToken, "sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          reply_markup: replyMarkupStr,
+          text: textHtml
+        });
         if (json && json.ok) return { ok: true };
         return { error: (json && json.description) || "Ошибка отправки итогов в канал" };
       } catch (e) {
@@ -2449,6 +2491,7 @@
           admImgUrlInput.value = file.name;
           admImgPreviewEl.src = pendingCompressedImage;
           admImgPreview.classList.remove("hidden");
+          updatePostPreview();
         };
         img.src = ev.target.result;
       };
@@ -2463,6 +2506,15 @@
         admImgPreview.classList.remove("hidden");
       } else {
         admImgPreview.classList.add("hidden");
+      }
+      updatePostPreview();
+    });
+
+    ["admPrizeInput", "admPostDescInput", "admBtnVariantSelect", "admMinutesInput", "admReplyMinutesInput"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updatePostPreview);
+        el.addEventListener("change", updatePostPreview);
       }
     });
 
@@ -2618,25 +2670,18 @@
       btnPar.disabled = true;
 
       try {
-        var prize = document.getElementById("admPrizeInput").value.trim() || "РОЗЫГРЫШ ОТ SIDJEV";
-        var desc = document.getElementById("admPostDescInput").value.trim();
-        var mins = parseInt(document.getElementById("admMinutesInput").value, 10) || 0;
-        var maxP = parseInt(document.getElementById("admMaxInput").value, 10) || 0;
-        var replyMins = parseInt(document.getElementById("admReplyMinutesInput").value, 10) || 15;
-        var rawUrl = admImgUrlInput.value.trim();
-        var finalImage = pendingCompressedImage || (rawUrl.indexOf("http") === 0 ? rawUrl : "");
-
-        var chosenBtnLabel = getSelectedBtnLabel(null);
+        var draft = getDraftRaffleData();
+        var prize = draft.prize;
         var newId = "raffle_" + Date.now();
         var newRaffle = {
           id: newId,
           prize: prize,
-          desc: desc,
-          image: finalImage,
-          btnLabel: chosenBtnLabel,
-          endTime: mins > 0 ? Date.now() + mins * 60000 : 0,
-          maxPeople: maxP,
-          replyMinutes: replyMins,
+          desc: draft.desc,
+          image: draft.image,
+          btnLabel: draft.btnLabel,
+          endTime: draft.endTime,
+          maxPeople: draft.maxPeople,
+          replyMinutes: draft.replyMinutes,
           excludedWinners: [],
           active: true,
           winner: "",
@@ -2681,6 +2726,7 @@
         pendingCompressedImage = "";
         admImgPreview.classList.add("hidden");
         document.getElementById("slotDisplay").textContent = "???";
+        updatePostPreview();
 
         selectedAdminRaffleId = newId;
         selectedUserRaffleId = newId;
@@ -2689,7 +2735,7 @@
 
         var noticeMsg = "Розыгрыш «" + escapeHtml(prize) + "» создан!";
         if (tgRes && tgRes.messageId) {
-          noticeMsg += "<br><br>📢 Пост с кнопкой «" + escapeHtml(chosenBtnLabel) + "» опубликован в канал!" + (tgRes.photoSent ? "<br>🖼️ Фото прикреплено." : "");
+          noticeMsg += "<br><br>📢 Пост с кнопкой «" + escapeHtml(draft.btnLabel) + "» опубликован в канал!" + (tgRes.photoSent ? "<br>🖼️ Фото прикреплено." : "");
         } else if (tgRes && tgRes.networkBlocked) {
           noticeMsg += "<br><br>⚠️ Запрос к прокси/Telegram API не прошёл. Проверьте доступ «Все» в развёртывании Google Apps Script.";
           if (tgRes.plainText) {
@@ -2738,6 +2784,7 @@
       showNotice("Все розыгрыши и участники сброшены!");
     });
 
+    updatePostPreview();
     updateAllUI();
     syncGiveawayState();
     setInterval(syncGiveawayState, 5000);
