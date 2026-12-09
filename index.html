@@ -1438,6 +1438,8 @@
     const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
     const ADMIN_PASSWORD = "sidjev777";
     const BOT_USERNAME = "RollSidjev_bot";
+    // Опциональный серверный прокси/воркер (если задан, запросы идут через него и токен в браузере не нужен)
+    const TG_PROXY_URL = "";
 
     function openStreamerModal() {
       var modal = document.getElementById("passwordModal");
@@ -1649,13 +1651,42 @@
       return ch;
     }
 
-    function buildChannelAnnouncementText(raffle) {
-      var text = "🎁 " + (raffle.prize || "РОЗЫГРЫШ ОТ SIDJEV");
+    function formatRandomBotGiveawayHtml(raffle, count) {
+      var c = typeof count === "number" ? count : 0;
+      var lines = [];
+      lines.push("🎁 <b>РОЗЫГРЫШ: " + escapeHtml(raffle.prize || "ПРИЗ ОТ SIDJEV") + "</b>");
       if (raffle.desc) {
-        text += "\n\n" + raffle.desc;
+        lines.push("");
+        lines.push(escapeHtml(raffle.desc));
       }
-      text += "\n\n" + getSelectedBtnLabel(raffle) + ": https://t.me/" + BOT_USERNAME;
-      return text;
+      lines.push("");
+      lines.push("🏆 Победителей: <b>1</b>");
+      lines.push("🎟️ Участников: <b>" + c + "</b>" + (raffle.maxPeople > 0 ? " / <b>" + raffle.maxPeople + "</b>" : ""));
+      if (raffle.endTime > 0) {
+        var minsLeft = Math.max(1, Math.ceil((raffle.endTime - Date.now()) / 60000));
+        lines.push("⏳ Итоги через: <b>~" + minsLeft + " мин.</b>");
+      } else {
+        lines.push("⏳ Итоги: <b>в прямом эфире / по команде стримера</b>");
+      }
+      lines.push("📩 На ответ победителю: <b>" + (raffle.replyMinutes || 15) + " мин.</b>");
+      lines.push("");
+      lines.push("👇 Для участия нажмите кнопку ниже:");
+      return lines.join("\n");
+    }
+
+    function buildChannelAnnouncementText(raffle) {
+      var lines = [];
+      lines.push("🎁 РОЗЫГРЫШ: " + (raffle.prize || "ПРИЗ ОТ SIDJEV"));
+      if (raffle.desc) {
+        lines.push("");
+        lines.push(raffle.desc);
+      }
+      lines.push("");
+      lines.push("🏆 Победителей: 1");
+      lines.push("⏳ На ответ победителю: " + (raffle.replyMinutes || 15) + " мин.");
+      lines.push("");
+      lines.push(getSelectedBtnLabel(raffle) + ": https://t.me/" + BOT_USERNAME);
+      return lines.join("\n");
     }
 
     async function copyTextSafe(text) {
@@ -1680,18 +1711,44 @@
       }
     }
 
-    // Отправка поста в ТГ-канал через URLSearchParams (без OPTIONS preflight)
+    async function callTelegramMethod(cleanToken, method, payloadObj) {
+      if (TG_PROXY_URL && TG_PROXY_URL.trim()) {
+        var proxyRes = await fetch(TG_PROXY_URL.trim(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: cleanToken,
+            method: method,
+            payload: payloadObj
+          })
+        });
+        return await proxyRes.json();
+      }
+
+      var params = new URLSearchParams();
+      Object.keys(payloadObj).forEach(function(k) {
+        if (payloadObj[k] !== undefined && payloadObj[k] !== null && payloadObj[k] !== "") {
+          params.append(k, String(payloadObj[k]));
+        }
+      });
+
+      var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/" + method, {
+        method: "POST",
+        body: params
+      });
+      return await res.json();
+    }
+
+    // Отправка поста в ТГ-канал в стиле популярных рандом-ботов с кнопкой участия
     async function publishPostToChannel(raffle) {
       var conf = saveTgConf();
       var cleanToken = normalizeBotToken(conf.token);
       var chatId = normalizeChannelId(conf.channel);
-      if (!cleanToken || !chatId) return null;
-
-      var caption = "<b>" + escapeHtml(raffle.prize) + "</b>";
-      if (raffle.desc) {
-        caption += "\n" + escapeHtml(raffle.desc);
+      if (!cleanToken || !chatId) {
+        return { error: "Укажите токен бота и @канал в блоке «Автопост в Telegram-канал»" };
       }
 
+      var caption = formatRandomBotGiveawayHtml(raffle, 0);
       var miniAppUrl = "https://t.me/" + BOT_USERNAME;
       var replyMarkupStr = JSON.stringify({
         inline_keyboard: [[
@@ -1702,26 +1759,23 @@
         ]]
       });
 
-      var params = new URLSearchParams();
-      params.append("chat_id", chatId);
-      params.append("parse_mode", "HTML");
-      params.append("reply_markup", replyMarkupStr);
-
       var endpoint = "sendMessage";
+      var payload = {
+        chat_id: chatId,
+        parse_mode: "HTML",
+        reply_markup: replyMarkupStr
+      };
+
       if (raffle.image && raffle.image.startsWith("http")) {
         endpoint = "sendPhoto";
-        params.append("photo", raffle.image);
-        params.append("caption", caption);
+        payload.photo = raffle.image;
+        payload.caption = caption;
       } else {
-        params.append("text", caption);
+        payload.text = caption;
       }
 
       try {
-        var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/" + endpoint, {
-          method: "POST",
-          body: params
-        });
-        var json = await res.json();
+        var json = await callTelegramMethod(cleanToken, endpoint, payload);
         if (json && json.ok && json.result) {
           return {
             token: cleanToken,
@@ -1729,17 +1783,14 @@
             messageId: json.result.message_id
           };
         }
-        return { error: (json && json.description) || "Ошибка отправки в канал" };
+        return { error: (json && json.description) || "Telegram API вернул ошибку" };
       } catch (err) {
         var postPlain = buildChannelAnnouncementText(raffle);
         var copied = await copyTextSafe(postPlain);
-        var channelHandle = chatId ? chatId.replace(/^@/, "") : "";
-        var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + BOT_USERNAME) + "&text=" + encodeURIComponent((raffle.prize || "РОЗЫГРЫШ ОТ SIDJEV") + (raffle.desc ? "\n" + raffle.desc : ""));
         return {
           networkBlocked: true,
           copied: copied,
-          channelHandle: channelHandle,
-          shareUrl: shareUrl,
+          plainText: postPlain,
           error: (err && err.message) || "Failed to fetch"
         };
       }
@@ -1749,21 +1800,18 @@
       var cleanToken = normalizeBotToken(raffle && raffle.tgToken);
       if (!cleanToken || !raffle.tgChatId || !raffle.tgMsgId) return;
       var miniAppUrl = "https://t.me/" + BOT_USERNAME;
-      var params = new URLSearchParams();
-      params.append("chat_id", raffle.tgChatId);
-      params.append("message_id", String(raffle.tgMsgId));
-      params.append("reply_markup", JSON.stringify({
-        inline_keyboard: [[
-          {
-            text: getSelectedBtnLabel(raffle) + " (" + count + ")",
-            url: miniAppUrl
-          }
-        ]]
-      }));
       try {
-        await fetch("https://api.telegram.org/bot" + cleanToken + "/editMessageReplyMarkup", {
-          method: "POST",
-          body: params
+        await callTelegramMethod(cleanToken, "editMessageReplyMarkup", {
+          chat_id: raffle.tgChatId,
+          message_id: String(raffle.tgMsgId),
+          reply_markup: JSON.stringify({
+            inline_keyboard: [[
+              {
+                text: getSelectedBtnLabel(raffle) + " (" + count + ")",
+                url: miniAppUrl
+              }
+            ]]
+          })
         });
       } catch (e) {}
     }
@@ -1802,22 +1850,19 @@
         ]]
       });
 
-      var params = new URLSearchParams();
-      params.append("chat_id", chatId);
-      params.append("parse_mode", "HTML");
-      params.append("reply_markup", replyMarkupStr);
-      params.append("text", caption);
-
       try {
-        var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/sendMessage", {
-          method: "POST",
-          body: params
+        var json = await callTelegramMethod(cleanToken, "sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          reply_markup: replyMarkupStr,
+          text: caption
         });
-        var json = await res.json();
         if (json && json.ok) return { ok: true };
         return { error: (json && json.description) || "Ошибка отправки итогов в канал" };
       } catch (e) {
-        return { error: e.message || "Failed to fetch" };
+        var fallbackPlain = buildResultsPostText(raffle, totalCount, ticketNum, winnerNick, replyMins);
+        await copyTextSafe(fallbackPlain);
+        return { error: e.message || "Failed to fetch", copiedFallback: true };
       }
     }
 
@@ -2724,12 +2769,10 @@
         if (tgRes && tgRes.messageId) {
           noticeMsg += "<br><br>📢 Пост с кнопкой «" + escapeHtml(chosenBtnLabel) + " (0)» опубликован в канал!";
         } else if (tgRes && tgRes.networkBlocked) {
-          noticeMsg += "<br><br>⚠️ Прямой запрос к Telegram API из браузера/WebView заблокирован (Failed to fetch).";
-          if (tgRes.copied) {
-            noticeMsg += "<br>✅ Текст поста уже скопирован в буфер — просто вставьте его в канал.";
-          }
-          if (tgRes.shareUrl) {
-            noticeMsg += '<br><br><a href="' + escapeHtml(tgRes.shareUrl) + '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;background:#229ED9;color:#fff;border-radius:4px;text-decoration:none;font-weight:700;">✈️ Открыть отправку в Telegram</a>';
+          noticeMsg += "<br><br>⚠️ Запрос к api.telegram.org из WebView заблокирован (Failed to fetch).";
+          noticeMsg += "<br>📋 Готовый пост в стиле рандом-бота скопирован в буфер обмена — вставьте его напрямую в ваш канал (не в пересылку ссылки!).";
+          if (tgRes.plainText) {
+            noticeMsg += '<div style="margin-top:8px;padding:8px;background:#252628;border:1px solid #555;border-radius:4px;font-family:'Rubik',sans-serif;font-size:10.5px;text-align:left;white-space:pre-line;color:#e8eaed;">' + escapeHtml(tgRes.plainText) + '</div>';
           }
         } else if (tgRes && tgRes.error) {
           noticeMsg += "<br><br>⚠️ В ТГК не отправилось: " + escapeHtml(tgRes.error);
