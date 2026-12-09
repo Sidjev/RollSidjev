@@ -354,7 +354,6 @@
         0 5px 8px rgba(0, 0, 0, 0.45);
     }
 
-    /* Верхняя панель навигации: Активные розыгрыши / Мои розыгрыши */
     .top-nav-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -394,6 +393,10 @@
       margin-bottom: 11px;
     }
 
+    .raffle-tabs.hidden {
+      display: none !important;
+    }
+
     .raffle-tab {
       padding: 6px 10px;
       background: linear-gradient(180deg, #6e7074 0%, #525457 100%);
@@ -418,7 +421,6 @@
       opacity: 0.65;
     }
 
-    /* Карточка в разделе "Мои розыгрыши" */
     .my-raffles-box {
       background: #3d3e41;
       border: 2.5px solid #28292b;
@@ -839,9 +841,6 @@
       display: none !important;
     }
 
-    /* =====================================================================
-       РУЛЕТКА-БАРАБАН С УКАЗАТЕЛЕМ И КАРТОЧКА ИТОГОВ РОЗЫГРЫША
-       ===================================================================== */
     .roulette-stage {
       position: relative;
       background-color: #232426;
@@ -1186,7 +1185,6 @@
 
       <div class="stone-inner-panel">
 
-        <!-- ЭКРАН 1: ДЛЯ УЧАСТНИКОВ РОЗЫГРЫША -->
         <div id="userView">
           <div id="activeRafflesSection">
             <div id="activeRafflesBar" class="my-raffles-box" style="padding: 8px 10px; margin-bottom: 10px;">
@@ -1276,7 +1274,6 @@
           </div>
         </div>
 
-        <!-- ЭКРАН 2: АДМИНКА -->
         <div id="adminView" class="hidden">
           <h1>АДМИНКА<br>SIDJEV</h1>
 
@@ -1295,7 +1292,6 @@
 
           <div class="status-pill" id="adminStats">Участников: 0</div>
 
-          <!-- Барабан рулетки -->
           <div class="roulette-stage">
             <div class="roulette-pointer">▼ ВЫБОР БИЛЕТА ▼</div>
             <div class="roulette-window">
@@ -1314,7 +1310,6 @@
             <span>КРУТИТЬ РУЛЕТКУ</span>
           </button>
 
-          <!-- Итоги подведения: сколько участников и какой билет выпал -->
           <div class="results-summary-box" id="adminResultSummary">
             Ожидание запуска рулетки...
           </div>
@@ -1409,7 +1404,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно ввода пароля -->
   <div id="passwordModal" class="modal-overlay hidden">
     <div class="modal-box">
       <span class="modal-emoji">🔐</span>
@@ -1425,7 +1419,6 @@
     </div>
   </div>
 
-  <!-- Модальное окно уведомлений -->
   <div id="successModal" class="modal-overlay hidden">
     <div class="modal-box">
       <span class="modal-emoji">🎉</span>
@@ -1438,8 +1431,7 @@
     const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
     const ADMIN_PASSWORD = "sidjev777";
     const BOT_USERNAME = "RollSidjev_bot";
-    // Опциональный серверный прокси/воркер (если задан, запросы идут через него и токен в браузере не нужен)
-    const TG_PROXY_URL = "";
+    const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbyAhSjhMVv55ObCoMLKQk2L1uYZ_5W2mI2XLI-qLXXk5l8Y488Uq74bUUFsP0PcNm69sw/exec";
 
     function openStreamerModal() {
       var modal = document.getElementById("passwordModal");
@@ -1547,7 +1539,7 @@
     var isSending = false;
     var showPhonesInAdmin = false;
     var phoneBoundViaTg = false;
-    var activeUserMode = "active"; // "active" | "mine"
+    var activeUserMode = "active";
 
     var defaultStarterRaffle = {
       id: "raffle_default",
@@ -1590,7 +1582,6 @@
     var selectedAdminRaffleId = Object.keys(rafflesMap)[0] || "raffle_default";
     var pendingCompressedImage = "";
 
-    // Переключение между "Активные" и "Мои розыгрыши" внутри админки
     document.getElementById("tabActiveRafflesBtn").addEventListener("click", function() {
       activeUserMode = "active";
       document.getElementById("tabActiveRafflesBtn").classList.add("active");
@@ -1715,7 +1706,6 @@
       if (TG_PROXY_URL && TG_PROXY_URL.trim()) {
         var proxyRes = await fetch(TG_PROXY_URL.trim(), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             token: cleanToken,
             method: method,
@@ -1739,7 +1729,6 @@
       return await res.json();
     }
 
-    // Отправка поста в ТГ-канал в стиле популярных рандом-ботов с кнопкой участия
     async function publishPostToChannel(raffle) {
       var conf = saveTgConf();
       var cleanToken = normalizeBotToken(conf.token);
@@ -1911,7 +1900,6 @@
       return null;
     }
 
-    // Отображение раздела "Мои розыгрыши" с номером билета участника
     function renderMyRaffles() {
       var box = document.getElementById("myRafflesList");
       var saved = loadSaved();
@@ -2295,6 +2283,7 @@
     }
 
     modalCloseBtn.addEventListener("click", function() {
+      successModal.classList.remove("hidden");
       successModal.classList.add("hidden");
       renderUserForm();
     });
@@ -2532,7 +2521,6 @@
       updateAllUI();
     });
 
-    // Рулетка с замедлением, рероллом не отписавших и автопубликацией итогов в ТГК
     async function runRouletteDraw(isReroll) {
       await syncGiveawayState();
       var targetRaffle = rafflesMap[selectedAdminRaffleId];
@@ -2769,10 +2757,10 @@
         if (tgRes && tgRes.messageId) {
           noticeMsg += "<br><br>📢 Пост с кнопкой «" + escapeHtml(chosenBtnLabel) + " (0)» опубликован в канал!";
         } else if (tgRes && tgRes.networkBlocked) {
-          noticeMsg += "<br><br>⚠️ Запрос к api.telegram.org из WebView заблокирован (Failed to fetch).";
-          noticeMsg += "<br>📋 Готовый пост в стиле рандом-бота скопирован в буфер обмена — вставьте его напрямую в ваш канал (не в пересылку ссылки!).";
+          noticeMsg += "<br><br>⚠️ Запрос к прокси/Telegram API не прошёл (Failed to fetch). Проверьте доступ «Все» в развёртывании Google Apps Script.";
+          noticeMsg += "<br>📋 Готовый пост в стиле рандом-бота скопирован в буфер обмена.";
           if (tgRes.plainText) {
-            noticeMsg += '<div style="margin-top:8px;padding:8px;background:#252628;border:1px solid #555;border-radius:4px;font-family:'Rubik',sans-serif;font-size:10.5px;text-align:left;white-space:pre-line;color:#e8eaed;">' + escapeHtml(tgRes.plainText) + '</div>';
+            noticeMsg += '<div style="margin-top:8px;padding:8px;background:#252628;border:1px solid #555;border-radius:4px;font-family:\'Rubik\',sans-serif;font-size:10.5px;text-align:left;white-space:pre-line;color:#e8eaed;">' + escapeHtml(tgRes.plainText) + '</div>';
           }
         } else if (tgRes && tgRes.error) {
           noticeMsg += "<br><br>⚠️ В ТГК не отправилось: " + escapeHtml(tgRes.error);
@@ -2837,4 +2825,3 @@
   </script>
 </body>
 </html>
-<!-- END OF FILE -->
