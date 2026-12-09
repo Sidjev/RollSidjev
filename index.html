@@ -6,440 +6,444 @@
   <title>Розыгрыш от Sidjev</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@500;600;700&display=swap');
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Press Start 2P', monospace;
-      image-rendering: pixelated;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      background: linear-gradient(180deg, #0b1026 0%, #16214c 45%, #23336e 78%, #182342 100%);
+      background: linear-gradient(180deg, #0b1026 0%, #162447 38%, #1b4353 74%, #15322c 100%);
       color: #ffffff;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px 14px;
-      font-size: 10px;
+      padding: 28px 14px 24px;
       overflow-x: hidden;
       position: relative;
+      font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* --- ФОН MINECRAFT --- */
-    .mc-scene {
+    /* =====================================================================
+       ПИКСЕЛЬНЫЙ ФОН ВОЛШЕБНОГО СУМЕРЕЧНОГО ЛЕСА MINECRAFT
+       ===================================================================== */
+    .mc-pixel-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
     }
-    .moon {
+
+    .pixel-moon {
       position: absolute;
       top: 7%;
       right: 12%;
       width: 56px;
       height: 56px;
+      background: #fdf6d8;
+      border: 4px solid #d4c48e;
+      box-shadow:
+        inset -8px -8px 0 #e6d7a3,
+        inset 6px 6px 0 #ffffff,
+        0 0 28px rgba(253, 246, 216, 0.45);
+      image-rendering: pixelated;
+    }
+    .pixel-moon::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 10px;
+      width: 10px;
+      height: 10px;
+      background: #ded09e;
+      box-shadow: 18px 14px 0 #ded09e, 8px 22px 0 #e8dcb0;
+    }
+
+    .twinkle-star {
+      position: absolute;
       background: #fff9d6;
-      box-shadow: inset -8px -8px 0 #e6d89c, 0 0 28px rgba(255, 249, 214, 0.55);
+      image-rendering: pixelated;
+      animation: starBlink ease-in-out infinite alternate;
     }
-    .stars { position: absolute; inset: 0; height: 55%; }
-    .star { position: absolute; background: #fff; animation: twinkle 3s ease-in-out infinite; }
-    @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 
-    .mountains {
-      position: absolute; bottom: 22%; left: 0; right: 0; height: 220px; background: #141c38;
-      clip-path: polygon(0% 100%, 0% 55%, 10% 55%, 10% 35%, 22% 35%, 22% 48%, 35% 48%, 35% 25%, 48% 25%, 48% 40%, 62% 40%, 62% 18%, 76% 18%, 76% 38%, 88% 38%, 88% 28%, 100% 28%, 100% 100%);
+    @keyframes starBlink {
+      0% { opacity: 0.25; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.15); }
     }
-    .trees-back {
-      position: absolute; bottom: 18%; left: 0; right: 0; height: 150px; background: #0f1b2d;
-      clip-path: polygon(0% 100%, 0% 45%, 6% 45%, 6% 25%, 14% 25%, 14% 45%, 20% 45%, 20% 20%, 30% 20%, 30% 40%, 38% 40%, 38% 30%, 46% 30%, 46% 50%, 56% 50%, 56% 22%, 66% 22%, 66% 42%, 74% 42%, 74% 28%, 84% 28%, 84% 48%, 92% 48%, 92% 24%, 100% 24%, 100% 100%);
+
+    .bg-mountains {
+      position: absolute;
+      bottom: 22%;
+      left: 0;
+      right: 0;
+      height: 220px;
+      background:
+        linear-gradient(135deg, transparent 48%, #12263a 48%) 0 40px / 180px 180px no-repeat,
+        linear-gradient(225deg, transparent 48%, #0e1e2e 48%) 178px 40px / 180px 180px no-repeat,
+        linear-gradient(135deg, transparent 48%, #163047 48%) 42% 10px / 220px 210px no-repeat,
+        linear-gradient(225deg, transparent 48%, #0f2336 48%) calc(42% + 218px) 10px / 220px 210px no-repeat;
+      opacity: 0.9;
     }
-    .tree-left, .tree-right { position: absolute; bottom: 16%; width: 110px; height: 170px; }
-    .tree-left { left: -14px; }
-    .tree-right { right: -14px; bottom: 18%; }
-    .foliage { width: 110px; height: 92px; background: repeating-conic-gradient(#1f4e2a 0% 25%, #163a20 0% 50%) 0 0 / 16px 16px; box-shadow: inset -8px -8px 0 #0e2615; }
-    .trunk { width: 24px; height: 78px; margin: 0 auto; background: repeating-linear-gradient(90deg, #3e2716 0 8px, #2b1a0e 8px 16px, #4d311c 16px 24px); }
-    .lantern { position: absolute; width: 12px; height: 16px; background: #ffbe3b; border: 2px solid #2b2b2b; box-shadow: 0 0 18px #ffaa00; }
-    .tree-left .lantern { top: 92px; right: 16px; }
-    .tree-right .lantern { top: 92px; left: 16px; }
-    .ground { position: absolute; bottom: 0; left: 0; right: 0; height: 20%; background: repeating-conic-gradient(#3b281c 0% 25%, #2d1e15 0% 50%) 0 16px / 16px 16px; border-top: 16px solid #2d6a2e; }
 
-    .particles { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-    .particle { position: absolute; opacity: 0; animation: floatUp linear infinite; }
-    .p-xp { background: #7fff3f; border: 2px solid #247a13; box-shadow: 0 0 8px #7fff3f; }
-    .p-firefly { background: #ffe066; box-shadow: 0 0 8px #ffd43b; }
-    @keyframes floatUp { 0% { opacity: 0; transform: translateY(96vh); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4vh); } }
+    .forest-mid {
+      position: absolute;
+      bottom: 16%;
+      left: 0;
+      right: 0;
+      height: 150px;
+      background-repeat: repeat-x;
+      background-position: bottom left;
+      background-size: 240px 150px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 38' shape-rendering='crispEdges'%3E%3Cpath fill='%230d2429' d='M8 6h2v4h2v4h2v4h2v5h-5v15H7V23H2v-5h2v-4h2v-4h2V6zm20 2h2v3h3v4h2v4h2v5h-6v14h-4V24h-6v-5h2v-4h2v-4h3V8zm20 4h2v4h2v4h2v5h-4v13h-4V25h-4v-5h2v-4h2v-4h2z'/%3E%3Cpath fill='%23133338' d='M9 6h1v17H9V6zm20 2h1v16h-1V8zm20 4h1v13h-1V12z'/%3E%3C/svg%3E");
+    }
 
-    /* --- ЭЛЕИ --- */
-    .allay { position: fixed; z-index: 3; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(0, 180, 255, 0.35)); }
-    .allay svg { width: 100%; height: 100%; display: block; }
-    .allay-left { top: 23%; left: max(4px, calc(50% - 235px)); width: 92px; height: 92px; animation: hoverLeft 3.5s ease-in-out infinite; }
-    .allay-right { top: 21%; right: max(4px, calc(50% - 235px)); width: 92px; height: 92px; animation: hoverRight 3.9s ease-in-out infinite; }
-    @keyframes hoverLeft { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-15px) rotate(3deg); } }
-    @keyframes hoverRight { 0%, 100% { transform: translateY(-10px) rotate(3deg); } 50% { transform: translateY(8px) rotate(-3deg); } }
+    .forest-front {
+      position: absolute;
+      bottom: 58px;
+      left: 0;
+      right: 0;
+      height: 190px;
+      pointer-events: none;
+    }
 
-    /* --- КАРТОЧКА --- */
-    .card-wrapper { position: relative; z-index: 2; width: 100%; max-width: 410px; margin-top: 20px; }
-    .grass-cap {
+    .mc-tree-oak {
+      position: absolute;
+      bottom: 0;
+      width: 96px;
+      height: 156px;
+      image-rendering: pixelated;
+    }
+    .mc-tree-oak.left { left: -14px; }
+    .mc-tree-oak.right { right: -10px; transform: scaleX(-1); }
+
+    .mc-lantern {
+      position: absolute;
+      width: 24px;
+      height: 34px;
+      image-rendering: pixelated;
+      animation: lanternSway 3.8s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 12px rgba(255, 200, 75, 0.85));
+    }
+    .mc-lantern.l1 { left: 46px; bottom: 56px; }
+    .mc-lantern.l2 { right: 44px; bottom: 64px; animation-delay: -1.6s; }
+
+    @keyframes lanternSway {
+      0% { transform: rotate(-3deg); }
+      100% { transform: rotate(3deg); }
+    }
+
+    .ground-blocks-row {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background-color: #4f3623;
+      background-image:
+        repeating-conic-gradient(#5c3f29 0% 25%, #46301f 0% 50%) 0 16px / 16px 16px;
+      border-top: 16px solid #3c8224;
+      box-shadow: inset 0 6px 0 #52a332, inset 0 -6px 0 #362417;
+      image-rendering: pixelated;
+    }
+
+    .ground-flora {
+      position: absolute;
+      bottom: 64px;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background-repeat: repeat-x;
+      background-size: 160px 28px;
+      image-rendering: pixelated;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 7' shape-rendering='crispEdges'%3E%3Cpath fill='%233d8722' d='M2 4h1v3H2zm2-2h1v5H4zm2 1h1v4H6zm14 1h1v3h-1zm2-2h1v5h-1zm2 2h1v3h-1z'/%3E%3Cpath fill='%2359b336' d='M3 3h1v4H3zm2 1h1v3H5zm16-1h1v4h-1z'/%3E%3Cpath fill='%232e6918' d='M11 4h1v3h-1zm19 0h1v3h-1z'/%3E%3Cpath fill='%2372f5ff' d='M11 2h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M30 2h2v2h-2z'/%3E%3C/svg%3E");
+    }
+
+    .sky-particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .xp-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #eaffb5 0%, #7be827 42%, #2f8c11 85%, #164a06 100%);
+      border: 2px solid #1a5408;
+      box-shadow: 0 0 12px rgba(126, 255, 56, 0.9), inset 0 0 4px #ffffff;
+      animation: orbFloat 4.2s ease-in-out infinite;
+    }
+
+    .firefly {
+      position: absolute;
+      background: #7df9ff;
+      box-shadow: 0 0 8px #7df9ff, 0 0 14px #38bdf8;
+      animation: fireflyDrift 5.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-10px) scale(1.07); }
+    }
+
+    @keyframes fireflyDrift {
+      0% { opacity: 0.3; transform: translate(0, 0); }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; transform: translate(12px, -18px); }
+    }
+
+    /* =====================================================================
+       ЦЕНТРАЛЬНАЯ СТРУКТУРА (ШАПКА ДЁРНА + КАМЕННАЯ ПЛИТА + ЭЛЕИ)
+       ===================================================================== */
+    .structure-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 368px;
+      margin-top: 24px;
+    }
+
+    .top-grass-tufts {
+      position: absolute;
+      top: -24px;
+      left: 0;
+      right: 0;
+      height: 26px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .pixel-tuft {
+      position: absolute;
+      bottom: 0;
+      width: 54px;
+      height: 26px;
+      image-rendering: pixelated;
+    }
+    .pixel-tuft.left { left: 22px; }
+    .pixel-tuft.right { right: 24px; transform: scaleX(-1); }
+
+    .dirt-grass-header {
+      position: relative;
+      height: 48px;
+      border: 3px solid #26221e;
+      border-bottom: 3px solid #2c2825;
+      background-color: #79553a;
+      background-image:
+        linear-gradient(#523824, #523824),
+        linear-gradient(#8f6748, #8f6748),
+        linear-gradient(#4a3220, #4a3220),
+        linear-gradient(#61432c, #61432c),
+        linear-gradient(#876042, #876042),
+        linear-gradient(#543a25, #543a25),
+        linear-gradient(#7a7a7a, #7a7a7a),
+        linear-gradient(#4d3421, #4d3421);
+      background-size:
+        12px 6px, 14px 6px, 10px 8px, 16px 6px,
+        12px 6px, 14px 6px, 8px 6px, 12px 6px;
+      background-position:
+        8% 76%, 24% 64%, 42% 84%, 58% 68%,
+        74% 82%, 88% 66%, 32% 86%, 68% 88%;
+      background-repeat: no-repeat;
+      box-shadow:
+        inset 3px 0 0 #8c6546,
+        inset -3px 0 0 #573b26,
+        0 8px 20px rgba(0, 0, 0, 0.5);
+      z-index: 3;
+    }
+
+    .grass-cap-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
       height: 24px;
-      background: repeating-conic-gradient(#6b4c35 0% 25%, #573d2a 0% 50%) 0 10px / 10px 10px;
-      border: 4px solid #1c1c1c; border-bottom: none; position: relative;
-    }
-    .grass-cap::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 11px;
-      background: repeating-linear-gradient(90deg, #54a82a 0 10px, #3f871d 10px 20px, #66c236 20px 30px);
-      border-bottom: 3px solid #265410;
-    }
-    .card {
-      background-color: #8f8f8f; border: 4px solid #1c1c1c;
-      box-shadow: inset -4px -4px 0 #525252, inset 4px 4px 0 #c2c2c2, 0 12px 28px rgba(0,0,0,0.65);
-      padding: 20px 16px; text-align: center; position: relative;
-    }
-
-    h1 { font-size: 15px; line-height: 1.45; margin: 4px 0 10px; color: #fff; text-shadow: 3px 3px 0 #1e1e1e; text-transform: uppercase; }
-    .status-badge {
-      display: inline-block; background: #262626; border: 2px solid #111; padding: 6px 10px;
-      font-size: 7px; color: #7fff3f; margin-bottom: 14px; line-height: 1.5;
+      background: linear-gradient(180deg, #74cf3c 0%, #58ab28 65%, #41871a 100%);
+      clip-path: polygon(
+        0% 0%, 100% 0%,
+        100% 70%, 95% 70%, 95% 96%, 88% 96%, 88% 62%,
+        80% 62%, 80% 88%, 73% 88%, 73% 56%,
+        63% 56%, 63% 94%, 55% 94%, 55% 66%,
+        45% 66%, 45% 92%, 37% 92%, 37% 58%,
+        27% 58%, 27% 96%, 19% 96%, 19% 64%,
+        11% 64%, 11% 86%, 5% 86%, 5% 68%, 0% 68%
+      );
+      box-shadow: inset 0 3px 0 #95eb5e;
     }
 
-    .form-group { text-align: left; margin-bottom: 12px; }
-    label { display: block; font-size: 8px; margin-bottom: 6px; color: #fff; text-shadow: 2px 2px 0 #242424; }
-    input[type="text"], input[type="tel"], input[type="number"] {
-      width: 100%; padding: 10px; background-color: #2f2f2f; border: 3px solid #161616;
-      box-shadow: inset 3px 3px 0 #1b1b1b; color: #fff; font-size: 9px; outline: none;
-    }
-    input:focus { border-color: #54a82a; }
-    .phone-row { display: flex; gap: 6px; }
-
-    .btn {
-      font-family: 'Press Start 2P', monospace; font-size: 9px; padding: 11px 10px;
-      border: 3px solid #161616; cursor: pointer; text-transform: uppercase; color: #fff;
-      text-shadow: 2px 2px 0 #18360a;
-      box-shadow: inset -3px -3px 0 rgba(0,0,0,0.35), inset 3px 3px 0 rgba(255,255,255,0.3);
-    }
-    .btn:disabled { filter: grayscale(0.8); cursor: not-allowed; }
-    .btn-primary { width: 100%; background-color: #52a326; margin-top: 6px; }
-    .btn-gold { width: 100%; background-color: #d98218; text-shadow: 2px 2px 0 #4a2800; margin-top: 8px; }
-    .btn-red { width: 100%; background-color: #b82525; text-shadow: 2px 2px 0 #3b0808; margin-top: 8px; }
-    .btn-outline { background-color: #616161; text-shadow: 2px 2px 0 #1e1e1e; white-space: nowrap; padding: 0 10px; }
-
-    .checkbox-row { display: flex; gap: 8px; align-items: flex-start; text-align: left; margin-bottom: 12px; }
-    .checkbox-row input { width: 16px; height: 16px; accent-color: #52a326; }
-    .checkbox-row span { font-size: 7px; line-height: 1.5; color: #f0f0f0; text-shadow: 1px 1px 0 #242424; }
-
-    .saved-box {
-      background-color: #2f2f2f; border: 3px solid #161616; padding: 10px;
-      margin-bottom: 12px; text-align: left; font-size: 8px; line-height: 1.8;
-    }
-    .saved-box span { color: #ffd54f; }
-
-    .hidden { display: none !important; }
-    .error-text { color: #ff5252; font-size: 7px; margin-top: 8px; min-height: 12px; line-height: 1.5; text-shadow: 1px 1px 0 #161616; }
-    .small-link { margin-top: 12px; font-size: 7px; color: #ddd; cursor: pointer; text-decoration: underline; text-shadow: 1px 1px 0 #242424; display: inline-block; }
-
-    /* --- БАРАБАН РАНДОМАЙЗЕРА --- */
-    .slot-machine {
-      background: #1c1c1c; border: 4px solid #0d0d0d; padding: 20px 10px;
-      margin: 12px 0; font-size: 14px; color: #ffd54f; min-height: 68px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: inset 0 0 16px #000; text-shadow: 2px 2px 0 #000;
-      word-break: break-all;
-    }
-    .participants-list {
-      max-height: 140px; overflow-y: auto; background: #262626; border: 3px solid #141414;
-      padding: 8px; text-align: left; font-size: 7px; line-height: 1.8; margin-top: 10px;
+    .stone-bricks-frame {
+      position: relative;
+      background: linear-gradient(180deg, #8b8e93 0%, #76797e 50%, #676a6f 100%);
+      border: 3px solid #282a2d;
+      border-top: none;
+      padding: 20px;
+      box-shadow:
+        inset 3px 0 0 #a8abb0,
+        inset -3px -3px 0 #4c4e52,
+        0 18px 36px rgba(0, 0, 0, 0.65);
     }
 
-    /* Модальное окно */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
-      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
-    }
-    .modal-box {
-      background-color: #8f8f8f; border: 4px solid #1c1c1c;
-      box-shadow: inset -4px -4px 0 #525252, inset 4px 4px 0 #c2c2c2;
-      padding: 24px 18px; text-align: center; max-width: 340px; width: 100%;
-    }
-    .modal-title { font-size: 12px; color: #fff; text-shadow: 2px 2px 0 #242424; margin: 12px 0 16px; line-height: 1.5; }
-
-    @media (max-width: 440px) {
-      .allay-left { top: 4%; left: 6px; width: 76px; height: 76px; }
-      .allay-right { top: 3%; right: 6px; width: 76px; height: 76px; }
-      .card-wrapper { margin-top: 54px; }
-    }
-  </style>
-</head>
-<body>
-
-  <!-- Фон Minecraft -->
-  <div class="mc-scene">
-    <div class="stars" id="stars"></div>
-    <div class="moon"></div>
-    <div class="mountains"></div>
-    <div class="trees-back"></div>
-    <div class="tree-left"><div class="foliage"></div><div class="trunk"></div><div class="lantern"></div></div>
-    <div class="tree-right"><div class="foliage"></div><div class="trunk"></div><div class="lantern"></div></div>
-    <div class="ground"></div>
-  </div>
-  <div class="particles" id="particles"></div>
-
-  <!-- Два Элея -->
-  <div class="allay allay-left">
-    <svg viewBox="0 0 24 24" shape-rendering="crispEdges">
-      <path fill="#003b5c" d="M6 3h11v1h1v8h-1v1h-2v6h-1v1h-2v-1h-2v1H8v-1H7v-6H6v-1H5V4h1V3z"/>
-      <path fill="#38f3ff" d="M6 4h11v2H6z"/><path fill="#1db8f8" d="M6 6h10v6H6zm2 6h7v6H8z"/>
-      <path fill="#0288d1" d="M15 4h2v8h-2zm-1 8h1v6h-1z"/><path fill="#0277bd" d="M9 6h4v2H9z"/>
-      <path fill="#ffffff" d="M8 8h1v1H8zm-1 1h1v1H7zm2 0h1v1H9zm4-1h1v1h-1zm-1 1h1v1h-1zm2 0h1v1h-1z"/>
-      <path fill="#003b5c" d="M1 10h4v1h1v3H3v1H1v-2h1v-1H1v-2z"/><path fill="#1db8f8" d="M2 11h3v2H2z"/>
-      <path fill="#003b5c" d="M18 10h5v2h-1v1h1v2h-2v-1h-3v-4z"/><path fill="#0288d1" d="M18 11h4v2h-4z"/>
-      <path fill="#120000" d="M7 12h3v1h2v-1h3v1h1v4h-1v1h-1v1h-1v1h-1v1h-2v-1H9v-1H8v-1H7v-1H6v-4h1v-1z"/>
-      <path fill="#f50000" d="M7 13h3v1h2v-1h3v4h-1v1h-1v1h-1v1h-2v-1H9v-1H8v-1H7v-4z"/>
-      <path fill="#ffffff" d="M8 13h1v1H8z"/>
-    </svg>
-  </div>
-
-  <div class="allay allay-right">
-    <svg viewBox="0 0 24 24" shape-rendering="crispEdges">
-      <path fill="#003b5c" d="M6 3h11v1h1v8h-1v2h1v3h-2v-1h-1v3h-1v1h-2v-1h-2v1H8v-1H7v-3H6v1H4v-3h1v-2H5V4h1V3z"/>
-      <path fill="#38f3ff" d="M6 4h11v2H6z"/><path fill="#1db8f8" d="M6 6h10v6H6zm2 6h7v6H8z"/>
-      <path fill="#0288d1" d="M15 4h2v8h-2zm-1 8h1v6h-1z"/><path fill="#0277bd" d="M9 6h4v2H9z"/>
-      <path fill="#dceeff" d="M8 7h2v2H8zm5 0h2v2h-2z"/><path fill="#ffffff" d="M8 9h2v2H8zm5 0h2v2h-2z"/>
-      <path fill="#38f3ff" d="M5 13h2v3H5zm10 0h2v3h-2z"/>
-      <path fill="#003b5c" d="M1 10h4v4H1v-2h1v-1H1v-1z"/><path fill="#1db8f8" d="M2 11h3v2H2z"/>
-      <path fill="#003b5c" d="M18 10h5v2h-1v1h1v2h-2v-1h-3v-4z"/><path fill="#0288d1" d="M18 11h4v2h-4z"/>
-    </svg>
-  </div>
-
-  <!-- Основной контейнер -->
-  <div class="card-wrapper">
-    <div class="grass-cap"></div>
-    <div class="card">
-
-      <!-- ЭКРАН 1: ДЛЯ УЧАСТНИКОВ -->
-      <div id="userView">
-        <h1 id="giveawayTitle">Розыгрыш<br>от Sidjev</h1>
-        <div class="status-badge" id="giveawayInfo">Загрузка розыгрыша...</div>
-
-        <form id="regForm" novalidate>
-          <div class="form-group">
-            <label for="twitchInput">Никнейм на Twitch</label>
-            <input type="text" id="twitchInput" placeholder="streamer_pro" required />
-          </div>
-          <div class="form-group">
-            <label for="phoneInput">Номер телефона</label>
-            <div class="phone-row">
-              <input type="tel" id="phoneInput" placeholder="+7 999 000-00-00" required />
-              <button type="button" class="btn btn-outline" id="tgPhoneBtn">TG</button>
-            </div>
-          </div>
-          <div class="checkbox-row">
-            <input type="checkbox" id="consent" required />
-            <span>Согласен на обработку персональных данных. Мне есть 18 лет.</span>
-          </div>
-          <button type="submit" class="btn btn-primary" id="submitBtn">⛏️ Участвовать</button>
-          <div class="error-text" id="errorText"></div>
-        </form>
-
-        <div id="returningBlock" class="hidden">
-          <div class="saved-box">
-            <div><span>Twitch:</span> <strong id="savedTwitch"></strong></div>
-            <div><span>Телефон:</span> <strong id="savedPhone"></strong></div>
-          </div>
-          <button type="button" class="btn btn-primary" id="quickJoinBtn">⚔️ Участвовать в один клик</button>
-          <br>
-          <span class="small-link" id="resetDataBtn">Изменить данные</span>
-        </div>
-
-        <div style="margin-top: 14px; border-top: 2px solid #6e6e6e; padding-top: 8px;">
-          <span class="small-link" id="openAdminLoginBtn">⚙️ Панель стримера</span>
-        </div>
-      </div>
-
-      <!-- ЭКРАН 2: ПАНЕЛЬ АДМИНА И РАНДОМАЙЗЕР -->
-      <div id="adminView" class="hidden">
-        <h1>🎰 Рандомайзер<br>Sidjev</h1>
-        <div class="status-badge" id="adminStats">Участников: 0</div>
-
-        <!-- Барабан -->
-        <div class="slot-machine" id="slotDisplay">???</div>
-        <button type="button" class="btn btn-primary" id="spinBtn">⛏️ Крутить рандомайзер</button>
-
-        <!-- Настройка нового розыгрыша -->
-        <div style="margin-top: 16px; border-top: 2px solid #6e6e6e; padding-top: 12px; text-align: left;">
-          <div class="form-group">
-            <label>Название приза:</label>
-            <input type="text" id="admPrizeInput" placeholder="Например: VIP + 1000 руб" />
-          </div>
-          <div class="phone-row">
-            <div class="form-group" style="flex:1;">
-              <label>Минут (0=ручн):</label>
-              <input type="number" id="admMinutesInput" value="0" min="0" />
-            </div>
-            <div class="form-group" style="flex:1;">
-              <label>Макс. людей (0=без):</label>
-              <input type="number" id="admMaxInput" value="0" min="0" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-gold" id="startNewGiveawayBtn">🚀 Начать новый розыгрыш</button>
-          <button type="button" class="btn btn-red" id="clearListBtn">🗑️ Очистить участников</button>
-        </div>
-
-        <!-- Список участников -->
-        <div class="participants-list" id="adminParticipantsList">Список пуст</div>
-
-        <span class="small-link" id="backToUserBtn">← Вернуться к форме</span>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- Модальное окно -->
-  <div id="successModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div style="font-size: 36px;">🎉</div>
-      <div class="modal-title" id="modalText">Вы участник розыгрыша!</div>
-      <button type="button" class="btn btn-primary" id="modalCloseBtn">ОК</button>
-    </div>
-  </div>
-
-  <script>
-    // ================= НАСТРОЙКИ =================
-    const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
-    const ADMIN_PASSWORD = "sidjev777";
-    // =============================================
-
-    const tg = window.Telegram?.WebApp;
-    tg?.expand();
-    tg?.ready();
-
-    // Звёзды и частицы
-    const starsBox = document.getElementById("stars");
-    for (let i = 0; i < 32; i++) {
-      const s = document.createElement("div");
-      s.className = "star";
-      s.style.width = s.style.height = (Math.random() < 0.7 ? 2 : 4) + "px";
-      s.style.left = Math.random() * 100 + "%";
-      s.style.top = Math.random() * 100 + "%";
-      s.style.animationDelay = (Math.random() * 3) + "s";
-      starsBox.appendChild(s);
-    }
-    const pBox = document.getElementById("particles");
-    for (let i = 0; i < 24; i++) {
-      const p = document.createElement("div");
-      p.className = "particle " + (Math.random() < 0.5 ? "p-xp" : "p-firefly");
-      p.style.left = Math.random() * 100 + "%";
-      p.style.width = p.style.height = "6px";
-      p.style.animationDelay = (Math.random() * 6) + "s";
-      p.style.animationDuration = (6 + Math.random() * 5) + "s";
-      pBox.appendChild(p);
+    .stone-bricks-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(#3f4145, #3f4145) 0 18% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(18% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 0 46% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(46% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 0 74% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(74% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 24% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(24% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 54% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(54% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 80% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(80% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 28% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(28% + 2px) 100% / 2px 20px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 52% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(52% + 2px) 100% / 2px 20px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 75% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(75% + 2px) 100% / 2px 20px no-repeat;
     }
 
-    const STORAGE_KEY = "sidjev_user_v2";
-    let currentSettings = { prize: "Розыгрыш от Sidjev", endTime: 0, maxPeople: 0, active: true, winner: "" };
-    let allParticipants = [];
+    .chisel-corner {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border: 2px solid #434549;
+      background: #7f8287;
+      box-shadow: inset 1.5px 1.5px 0 #abafb4, 1px 1px 0 #9ea1a6;
+      z-index: 2;
+    }
+    .chisel-tl { top: 4px; left: 4px; }
+    .chisel-tr { top: 4px; right: 4px; }
+    .chisel-bl { bottom: 4px; left: 4px; }
+    .chisel-br { bottom: 4px; right: 4px; }
 
-    async function syncGiveawayState() {
-      try {
-        const [setRes, partRes] = await Promise.all([
-          fetch(`${DB_URL}/settings.json`),
-          fetch(`${DB_URL}/participants.json`)
-        ]);
-        const settings = await setRes.json();
-        const partsObj = await partRes.json();
-
-        if (settings) currentSettings = settings;
-        allParticipants = partsObj ? Object.values(partsObj) : [];
-
-        const now = Date.now();
-        if (currentSettings.active) {
-          if (currentSettings.endTime > 0 && now >= currentSettings.endTime) {
-            await autoFinishGiveaway();
-          } else if (currentSettings.maxPeople > 0 && allParticipants.length >= currentSettings.maxPeople) {
-            await autoFinishGiveaway();
-          }
-        }
-
-        updateUI();
-      } catch (e) {
-        console.error(e);
-      }
+    .stone-inner-panel {
+      position: relative;
+      background:
+        radial-gradient(circle at 25% 18%, rgba(255, 255, 255, 0.07) 0%, transparent 50%),
+        linear-gradient(180deg, #9a9ca0 0%, #898b8f 55%, #7d7f83 100%);
+      border: 3px solid #434549;
+      box-shadow:
+        inset 2px 2px 0 #b8bbc0,
+        inset -2px -2px 0 #5e6064;
+      padding: 20px 16px 18px;
+      text-align: center;
     }
 
-    async function autoFinishGiveaway() {
-      if (!allParticipants.length) return;
-      const winner = allParticipants[Math.floor(Math.random() * allParticipants.length)];
-      currentSettings.active = false;
-      currentSettings.winner = `${winner.twitch} (${winner.phone})`;
-      await fetch(`${DB_URL}/settings.json`, {
-        method: "PUT",
-        body: JSON.stringify(currentSettings)
-      });
+    h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 16px;
+      line-height: 1.38;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+      text-shadow:
+        0 3px 0 #262729,
+        3px 0 0 #262729,
+        -2px 0 0 #262729,
+        0 -2px 0 #262729,
+        3px 3px 0 #1b1c1e,
+        0 5px 8px rgba(0, 0, 0, 0.45);
     }
 
-    function updateUI() {
-      document.getElementById("giveawayTitle").innerHTML = currentSettings.prize || "Розыгрыш<br>от Sidjev";
-      const infoEl = document.getElementById("giveawayInfo");
-
-      if (!currentSettings.active) {
-        infoEl.style.color = "#ffd54f";
-        infoEl.innerHTML = currentSettings.winner
-          ? `🏆 ЗАВЕРШЁН! Победитель:<br>${currentSettings.winner}`
-          : "🔴 Приём заявок закрыт";
-      } else {
-        infoEl.style.color = "#7fff3f";
-        let txt = `🟢 Идёт набор! Участников: ${allParticipants.length}`;
-        if (currentSettings.maxPeople > 0) txt += ` / ${currentSettings.maxPeople}`;
-        if (currentSettings.endTime > 0) {
-          const leftMin = Math.max(1, Math.ceil((currentSettings.endTime - Date.now()) / 60000));
-          txt += `<br>⏳ Осталось ~${leftMin} мин.`;
-        }
-        infoEl.innerHTML = txt;
-      }
-
-      document.getElementById("adminStats").textContent = `Участников: ${allParticipants.length}`;
-      const listEl = document.getElementById("adminParticipantsList");
-      if (!allParticipants.length) {
-        listEl.textContent = "Пока никого нет";
-      } else {
-        listEl.innerHTML = allParticipants
-          .map((p, i) => `${i + 1}. <b>${p.twitch}</b> — ${p.phone}`)
-          .join("<br>");
-      }
+    .status-pill {
+      display: inline-block;
+      background-color: #3a3b3d;
+      border: 2px solid #28292b;
+      border-radius: 3px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7fff3f;
+      line-height: 1.35;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    function renderUserForm() {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && saved.twitch && saved.phone) {
-        document.getElementById("regForm").classList.add("hidden");
-        document.getElementById("returningBlock").classList.remove("hidden");
-        document.getElementById("savedTwitch").textContent = saved.twitch;
-        document.getElementById("savedPhone").textContent = saved.phone;
-      } else {
-        document.getElementById("regForm").classList.remove("hidden");
-        document.getElementById("returningBlock").classList.add("hidden");
-      }
+    p.subtitle {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #f6f7f9;
+      margin-bottom: 15px;
+      text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.65);
     }
-    renderUserForm();
 
-    async function joinGiveaway(twitch, phone) {
-      await syncGiveawayState();
-      if (!currentSettings.active) {
-        alert("Розыгрыш уже завершён!");
-        return;
-      }
+    .form-group {
+      text-align: left;
+      margin-bottom: 13px;
+    }
 
-      const key = twitch.toLowerCase();
-      const entry = {
-        twitch: twitch,
-        phone: phone,
-        tgUser: tg?.initDataUnsafe?.user?.username || "гость",
-        time: Date.now()
-      };
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #ffffff;
+      text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.7);
+    }
 
-      await fetch(`${DB_URL}/participants/${key}.json`, {
-        method: "PUT",
-        body
+    input[type="text"], input[type="tel"], input[type="number"], input[type="password"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      background-color: #464749;
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow:
+        inset 0 3px 5px rgba(0, 0, 0, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: 'Rubik', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input::placeholder {
+      color: #9b9da1;
+    }
+
+    input:focus {
+      border-color: #63c732;
+      background-color: #3d3e40;
+    }
+
+    .phone-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-tg {
+      height: 40px;
+      min-width: 52px;
+      padding: 0 10px;
+      background: linear-gradient(180deg, #9a9ca0 0%, #7d7f83 100%);
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow:
+        inset 2px 2px 0 #c6c9ce,
+        inset -2px -2px 0 #55575b,
+        0 2px 4px rgba(0, 0, 0, 0.35);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: #ffffff;
+      text-shadow: 1.5px 1.5px 0 #262729;
+      cursor: pointer;
+      display
