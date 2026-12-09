@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Розыгрыш от Sidjev</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@500;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(180deg, #0b1026 0%, #162447 38%, #1b4353 74%, #15322c 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 14px 24px;
+      overflow-x: hidden;
+      position: relative;
+      font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* =====================================================================
+       ПИКСЕЛЬНЫЙ ФОН ВОЛШЕБНОГО СУМЕРЕЧНОГО ЛЕСА MINECRAFT
+       ===================================================================== */
+    .mc-pixel-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Пиксельная луна */
+    .pixel-moon {
+      position: absolute;
+      top: 7%;
+      right: 12%;
+      width: 56px;
+      height: 56px;
+      background: #fdf6d8;
+      border: 4px solid #d4c48e;
+      box-shadow:
+        inset -8px -8px 0 #e6d7a3,
+        inset 6px 6px 0 #ffffff,
+        0 0 28px rgba(253, 246, 216, 0.45);
+      image-rendering: pixelated;
+    }
+    .pixel-moon::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 10px;
+      width: 10px;
+      height: 10px;
+      background: #ded09e;
+      box-shadow: 18px 14px 0 #ded09e, 8px 22px 0 #e8dcb0;
+    }
+
+    /* Мерцающие пиксельные звёзды в ночном небе */
+    .twinkle-star {
+      position: absolute;
+      background: #fff9d6;
+      image-rendering: pixelated;
+      animation: starBlink ease-in-out infinite alternate;
+    }
+
+    @keyframes starBlink {
+      0% { opacity: 0.25; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* Дальние пиксельные горы */
+    .bg-mountains {
+      position: absolute;
+      bottom: 22%;
+      left: 0;
+      right: 0;
+      height: 220px;
+      background:
+        /* Левый горный хребет */
+        linear-gradient(135deg, transparent 48%, #12263a 48%) 0 40px / 180px 180px no-repeat,
+        linear-gradient(225deg, transparent 48%, #0e1e2e 48%) 178px 40px / 180px 180px no-repeat,
+        /* Центрально-правый пик */
+        linear-gradient(135deg, transparent 48%, #163047 48%) 42% 10px / 220px 210px no-repeat,
+        linear-gradient(225deg, transparent 48%, #0f2336 48%) calc(42% + 218px) 10px / 220px 210px no-repeat;
+      opacity: 0.9;
+    }
+
+    /* Силуэты хвойного леса на среднем плане */
+    .forest-mid {
+      position: absolute;
+      bottom: 16%;
+      left: 0;
+      right: 0;
+      height: 150px;
+      background-repeat: repeat-x;
+      background-position: bottom left;
+      background-size: 240px 150px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 38' shape-rendering='crispEdges'%3E%3Cpath fill='%230d2429' d='M8 6h2v4h2v4h2v4h2v5h-5v15H7V23H2v-5h2v-4h2v-4h2V6zm20 2h2v3h3v4h2v4h2v5h-6v14h-4V24h-6v-5h2v-4h2v-4h3V8zm20 4h2v4h2v4h2v5h-4v13h-4V25h-4v-5h2v-4h2v-4h2z'/%3E%3Cpath fill='%23133338' d='M9 6h1v17H9V6zm20 2h1v16h-1V8zm20 4h1v13h-1V12z'/%3E%3C/svg%3E");
+    }
+
+    /* Ближний слой пиксельных деревьев, кустов и светящихся фонарей */
+    .forest-front {
+      position: absolute;
+      bottom: 58px;
+      left: 0;
+      right: 0;
+      height: 190px;
+      pointer-events: none;
+    }
+
+    .mc-tree-oak {
+      position: absolute;
+      bottom: 0;
+      width: 96px;
+      height: 156px;
+      image-rendering: pixelated;
+    }
+    .mc-tree-oak.left { left: -14px; }
+    .mc-tree-oak.right { right: -10px; transform: scaleX(-1); }
+
+    /* Светящийся пиксельный фонарь Minecraft */
+    .mc-lantern {
+      position: absolute;
+      width: 24px;
+      height: 34px;
+      image-rendering: pixelated;
+      animation: lanternSway 3.8s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 12px rgba(255, 200, 75, 0.85));
+    }
+    .mc-lantern.l1 { left: 46px; bottom: 56px; }
+    .mc-lantern.l2 { right: 44px; bottom: 64px; animation-delay: -1.6s; }
+
+    @keyframes lanternSway {
+      0% { transform: rotate(-3deg); }
+      100% { transform: rotate(3deg); }
+    }
+
+    /* Нижний слой пиксельных блоков дёрна с травой и цветами */
+    .ground-blocks-row {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background-color: #4f3623;
+      background-image:
+        repeating-conic-gradient(#5c3f29 0% 25%, #46301f 0% 50%) 0 16px / 16px 16px;
+      border-top: 16px solid #3c8224;
+      box-shadow: inset 0 6px 0 #52a332, inset 0 -6px 0 #362417;
+      image-rendering: pixelated;
+    }
+
+    /* Пиксельные кустики травы и светящиеся цветы на земле */
+    .ground-flora {
+      position: absolute;
+      bottom: 64px;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background-repeat: repeat-x;
+      background-size: 160px 28px;
+      image-rendering: pixelated;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 7' shape-rendering='crispEdges'%3E%3Cpath fill='%233d8722' d='M2 4h1v3H2zm2-2h1v5H4zm2 1h1v4H6zm14 1h1v3h-1zm2-2h1v5h-1zm2 2h1v3h-1z'/%3E%3Cpath fill='%2359b336' d='M3 3h1v4H3zm2 1h1v3H5zm16-1h1v4h-1z'/%3E%3Cpath fill='%232e6918' d='M11 4h1v3h-1zm19 0h1v3h-1z'/%3E%3Cpath fill='%2372f5ff' d='M11 2h2v2h-2z'/%3E%3Cpath fill='%23ffe066' d='M30 2h2v2h-2z'/%3E%3C/svg%3E");
+    }
+
+    /* Парящие сферы опыта (XP Orbs) и магические светлячки */
+    .sky-particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .xp-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #eaffb5 0%, #7be827 42%, #2f8c11 85%, #164a06 100%);
+      border: 2px solid #1a5408;
+      box-shadow: 0 0 12px rgba(126, 255, 56, 0.9), inset 0 0 4px #ffffff;
+      animation: orbFloat 4.2s ease-in-out infinite;
+    }
+
+    .firefly {
+      position: absolute;
+      background: #7df9ff;
+      box-shadow: 0 0 8px #7df9ff, 0 0 14px #38bdf8;
+      animation: fireflyDrift 5.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-10px) scale(1.07); }
+    }
+
+    @keyframes fireflyDrift {
+      0% { opacity: 0.3; transform: translate(0, 0); }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; transform: translate(12px, -18px); }
+    }
+
+    /* =====================================================================
+       ЦЕНТРАЛЬНАЯ СТРУКТУРА (ШАПКА ДЁРНА + КАМЕННАЯ ПЛИТА + ЭЛЕИ)
+       ===================================================================== */
+    .structure-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 368px;
+      margin-top: 24px;
+    }
+
+    /* Кустики высокой пиксельной травы на шапке блока */
+    .top-grass-tufts {
+      position: absolute;
+      top: -24px;
+      left: 0;
+      right: 0;
+      height: 26px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .pixel-tuft {
+      position: absolute;
+      bottom: 0;
+      width: 54px;
+      height: 26px;
+      image-rendering: pixelated;
+    }
+    .pixel-tuft.left { left: 22px; }
+    .pixel-tuft.right { right: 24px; transform: scaleX(-1); }
+
+    /* Толстая объёмная шапка из блоков дёрна и фактурной земли */
+    .dirt-grass-header {
+      position: relative;
+      height: 48px;
+      border: 3px solid #26221e;
+      border-bottom: 3px solid #2c2825;
+      background-color: #79553a;
+      background-image:
+        linear-gradient(#523824, #523824),
+        linear-gradient(#8f6748, #8f6748),
+        linear-gradient(#4a3220, #4a3220),
+        linear-gradient(#61432c, #61432c),
+        linear-gradient(#876042, #876042),
+        linear-gradient(#543a25, #543a25),
+        linear-gradient(#7a7a7a, #7a7a7a),
+        linear-gradient(#4d3421, #4d3421);
+      background-size:
+        12px 6px, 14px 6px, 10px 8px, 16px 6px,
+        12px 6px, 14px 6px, 8px 6px, 12px 6px;
+      background-position:
+        8% 76%, 24% 64%, 42% 84%, 58% 68%,
+        74% 82%, 88% 66%, 32% 86%, 68% 88%;
+      background-repeat: no-repeat;
+      box-shadow:
+        inset 3px 0 0 #8c6546,
+        inset -3px 0 0 #573b26,
+        0 8px 20px rgba(0, 0, 0, 0.5);
+      z-index: 3;
+    }
+
+    /* Нависающий ярко-зелёный слой травы с зубчатым краем */
+    .grass-cap-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 24px;
+      background: linear-gradient(180deg, #74cf3c 0%, #58ab28 65%, #41871a 100%);
+      clip-path: polygon(
+        0% 0%, 100% 0%,
+        100% 70%, 95% 70%, 95% 96%, 88% 96%, 88% 62%,
+        80% 62%, 80% 88%, 73% 88%, 73% 56%,
+        63% 56%, 63% 94%, 55% 94%, 55% 66%,
+        45% 66%, 45% 92%, 37% 92%, 37% 58%,
+        27% 58%, 27% 96%, 19% 96%, 19% 64%,
+        11% 64%, 11% 86%, 5% 86%, 5% 68%, 0% 68%
+      );
+      box-shadow: inset 0 3px 0 #95eb5e;
+    }
+
+    /* Резная каменная рамка (Stone Bricks) */
+    .stone-bricks-frame {
+      position: relative;
+      background: linear-gradient(180deg, #8b8e93 0%, #76797e 50%, #676a6f 100%);
+      border: 3px solid #282a2d;
+      border-top: none;
+      padding: 20px;
+      box-shadow:
+        inset 3px 0 0 #a8abb0,
+        inset -3px -3px 0 #4c4e52,
+        0 18px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .stone-bricks-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(#3f4145, #3f4145) 0 18% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(18% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 0 46% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(46% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 0 74% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 0 calc(74% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 24% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(24% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 54% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(54% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 100% 80% / 20px 2px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) 100% calc(80% + 2px) / 20px 2px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 28% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(28% + 2px) 100% / 2px 20px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 52% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(52% + 2px) 100% / 2px 20px no-repeat,
+        linear-gradient(#3f4145, #3f4145) 75% 100% / 2px 20px no-repeat,
+        linear-gradient(#9fa2a7, #9fa2a7) calc(75% + 2px) 100% / 2px 20px no-repeat;
+    }
+
+    .chisel-corner {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border: 2px solid #434549;
+      background: #7f8287;
+      box-shadow: inset 1.5px 1.5px 0 #abafb4, 1px 1px 0 #9ea1a6;
+      z-index: 2;
+    }
+    .chisel-tl { top: 4px; left: 4px; }
+    .chisel-tr { top: 4px; right: 4px; }
+    .chisel-bl { bottom: 4px; left: 4px; }
+    .chisel-br { bottom: 4px; right: 4px; }
+
+    .stone-inner-panel {
+      position: relative;
+      background:
+        radial-gradient(circle at 25% 18%, rgba(255, 255, 255, 0.07) 0%, transparent 50%),
+        linear-gradient(180deg, #9a9ca0 0%, #898b8f 55%, #7d7f83 100%);
+      border: 3px solid #434549;
+      box-shadow:
+        inset 2px 2px 0 #b8bbc0,
+        inset -2px -2px 0 #5e6064;
+      padding: 20px 16px 18px;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 17px;
+      line-height: 1.38;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+      text-shadow:
+        0 3px 0 #262729,
+        3px 0 0 #262729,
+        -2px 0 0 #262729,
+        0 -2px 0 #262729,
+        3px 3px 0 #1b1c1e,
+        0 5px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    p.subtitle {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #f6f7f9;
+      margin-bottom: 18px;
+      text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #ffffff;
+      text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    input[type="text"], input[type="tel"] {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      background-color: #464749;
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow:
+        inset 0 3px 5px rgba(0, 0, 0, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: 'Rubik', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input::placeholder {
+      color: #9b9da1;
+    }
+
+    input:focus {
+      border-color: #63c732;
+      background-color: #3d3e40;
+    }
+
+    .phone-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-tg {
+      height: 42px;
+      min-width: 52px;
+      padding: 0 10px;
+      background: linear-gradient(180deg, #9a9ca0 0%, #7d7f83 100%);
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow:
+        inset 2px 2px 0 #c6c9ce,
+        inset -2px -2px 0 #55575b,
+        0 2px 4px rgba(0, 0, 0, 0.35);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      color: #ffffff;
+      text-shadow: 1.5px 1.5px 0 #262729;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-tg:active {
+      box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.6);
+      transform: translateY(1px);
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      text-align: left;
+      margin: 14px 0 16px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      background-color: #464749;
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .checkbox-row input[type="checkbox"]:checked {
+      background-color: #4ca825;
+      border-color: #1f470e;
+    }
+
+    .checkbox-row input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 1px;
+      width: 5px;
+      height: 10px;
+      border: solid #ffffff;
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg);
+    }
+
+    .checkbox-row span {
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: #f0f1f3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(180deg, #5cc22f 0%, #46a020 55%, #3a8818 100%);
+      border: 3px solid #1d3612;
+      border-radius: 7px;
+      box-shadow:
+        inset 0 3px 0 #8be85d,
+        inset 0 -3px 0 #2b6b10,
+        0 4px 10px rgba(0, 0, 0, 0.4);
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0 #1e420e;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: filter 0.12s, transform 0.08s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-primary:disabled {
+      filter: grayscale(0.6) brightness(0.75);
+      cursor: not-allowed;
+    }
+
+    .pickaxe-icon {
+      width: 25px;
+      height: 25px;
+      flex-shrink: 0;
+      filter: drop-shadow(1.5px 1.5px 0 #1b380d);
+    }
+
+    .saved-box {
+      background-color: #464749;
+      border: 2.5px solid #28292b;
+      border-radius: 3px;
+      box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.55);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .saved-box span {
+      color: #ffe066;
+      font-weight: 700;
+    }
+
+    .reset-link {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e4e8;
+      cursor: pointer;
+      text-decoration: underline;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .error-text {
+      color: #ff6b6b;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+      min-height: 16px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       ТОЧНЫЕ ПОПИКСЕЛЬНЫЕ СПРАЙТЫ ЭЛЕЕВ (ALLAY) С КАРТИНОК ПОЛЬЗОВАТЕЛЯ
+       ===================================================================== */
+    .allay-sprite {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 8px 14px rgba(0, 18, 36, 0.6));
+    }
+
+    .allay-sprite svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    /* Левый Элей с красным сердечком (image_eb9f22.png) */
+    .allay-left {
+      top: 42px;
+      left: -48px;
+      width: 112px;
+      height: 112px;
+      animation: allayFloatLeft 3.5s ease-in-out infinite;
+    }
+
+    /* Правый Элей с вертикальными глазами (image_eb9f20.png) */
+    .allay-right {
+      top: 30px;
+      right: -48px;
+      width: 112px;
+      height: 112px;
+      animation: allayFloatRight 3.9s ease-in-out infinite;
+    }
+
+    /* Неоновые пиксельные блёстки вокруг Элеев */
+    .allay-sparkle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #7df9ff;
+      box-shadow: 0 0 6px #38f3ff;
+      animation: sparklePop 2.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes allayFloatLeft {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(3deg); }
+    }
+
+    @keyframes allayFloatRight {
+      0%, 100% { transform: translateY(-8px) rotate(3deg); }
+      50% { transform: translateY(8px) rotate(-2deg); }
+    }
+
+    @keyframes sparklePop {
+      0% { opacity: 0.25; transform: scale(0.8); }
+      100% { opacity: 1; transform: scale(1.25); }
+    }
+
+    /* Модальное окно «Вы участник!» */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: linear-gradient(180deg, #9a9ca0 0%, #7d7f83 100%);
+      border: 3px solid #282a2d;
+      box-shadow:
+        inset 3px 3px 0 #b8bbc0,
+        inset -3px -3px 0 #525457,
+        0 14px 30px rgba(0, 0, 0, 0.65);
+      padding: 26px 22px;
+      text-align: center;
+      max-width: 310px;
+      width: 100%;
+      animation: modalPop 0.25s ease-out;
+    }
+
+    @keyframes modalPop {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-emoji {
+      font-size: 42px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .modal-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #262729;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 430px) {
+      .structure-wrap {
+        max-width: 330px;
+        margin-top: 32px;
+      }
+      .allay-left {
+        left: -26px;
+        top: 42px;
+        width: 92px;
+        height: 92px;
+      }
+      .allay-right {
+        right: -26px;
+        top: 30px;
+        width: 92px;
+        height: 92px;
+      }
+      h1 {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================
+       ПИКСЕЛЬНЫЙ СУМЕРЕЧНЫЙ ЛЕС MINECRAFT (ЗАМЕНЯЕТ СТАРЫЙ 3D-ФОН)
+       =================================================================== -->
+  <div class="mc-pixel-bg">
+    <div class="pixel-moon"></div>
+    <div id="nightStars"></div>
+    <div class="bg-mountains"></div>
+    <div class="forest-mid"></div>
+
+    <div class="forest-front">
+      <!-- Пиксельное дерево слева -->
+      <svg class="mc-tree-oak left" viewBox="0 0 24 39" shape-rendering="crispEdges">
+        <path fill="#1b4314" d="M5 2h14v3h3v11h-3v3H5v-3H2V5h3V2z"/>
+        <path fill="#2a631f" d="M6 3h12v3h3v9h-3v3H6v-3H3V6h3V3z"/>
+        <path fill="#3b852b" d="M7 4h10v3h2v6h-2v2H7v-2H5V7h2V4z"/>
+        <path fill="#4ea339" d="M8 5h4v2H8zm6 2h3v2h-3zM6 9h3v2H6z"/>
+        <path fill="#382415" d="M10 19h4v20h-4z"/>
+        <path fill="#523620" d="M11 19h2v20h-2z"/>
+      </svg>
+
+      <!-- Пиксельное дерево справа -->
+      <svg class="mc-tree-oak right" viewBox="0 0 24 39" shape-rendering="crispEdges">
+        <path fill="#1b4314" d="M5 2h14v3h3v11h-3v3H5v-3H2V5h3V2z"/>
+        <path fill="#2a631f" d="M6 3h12v3h3v9h-3v3H6v-3H3V6h3V3z"/>
+        <path fill="#3b852b" d="M7 4h10v3h2v6h-2v2H7v-2H5V7h2V4z"/>
+        <path fill="#4ea339" d="M8 5h4v2H8zm6 2h3v2h-3zM6 9h3v2H6z"/>
+        <path fill="#382415" d="M10 19h4v20h-4z"/>
+        <path fill="#523620" d="M11 19h2v20h-2z"/>
+      </svg>
+
+      <!-- Светящиеся фонари Minecraft на деревьях -->
+      <svg class="mc-lantern l1" viewBox="0 0 8 11" shape-rendering="crispEdges">
+        <path fill="#2b303a" d="M3 0h2v2H3zM2 2h4v2H2zM1 4h6v6H1zM2 10h4v1H2z"/>
+        <path fill="#ff9f1c" d="M2 5h4v4H2z"/>
+        <path fill="#fff3b0" d="M3 6h2v2H3z"/>
+      </svg>
+
+      <svg class="mc-lantern l2" viewBox="0 0 8 11" shape-rendering="crispEdges">
+        <path fill="#2b303a" d="M3 0h2v2H3zM2 2h4v2H2zM1 4h6v6H1zM2 10h4v1H2z"/>
+        <path fill="#ff9f1c" d="M2 5h4v4H2z"/>
+        <path fill="#fff3b0" d="M3 6h2v2H3z"/>
+      </svg>
+    </div>
+
+    <div class="ground-flora"></div>
+    <div class="ground-blocks-row"></div>
+  </div>
+
+  <!-- Парящие сферы опыта (XP Orbs) и светлячки -->
+  <div class="sky-particles" id="skyParticles"></div>
+
+  <!-- ===================================================================
+       ЦЕНТРАЛЬНАЯ КАМЕННАЯ КАРТОЧКА И ДВА ТОЧНЫХ ПИКСЕЛЬНЫХ ЭЛЕЯ
+       =================================================================== -->
+  <div class="structure-wrap">
+
+    <!-- Кустики высокой травы на верхушке -->
+    <div class="top-grass-tufts">
+      <svg class="pixel-tuft left" viewBox="0 0 26 13" shape-rendering="crispEdges">
+        <path fill="#2d6614" d="M2 7h2v6H2zm4-4h2v10H6zm5 2h2v8h-2zm4-5h2v13h-2zm5 4h2v9h-2z"/>
+        <path fill="#5ec42f" d="M3 6h2v7H3zm4-4h2v11H7zm5 2h2v9h-2zm4-4h2v13h-2zm5 4h2v9h-2z"/>
+        <path fill="#86e856" d="M7 2h2v3H7zm9-2h2v3h-2zm5 4h2v2h-2z"/>
+      </svg>
+      <svg class="pixel-tuft right" viewBox="0 0 26 13" shape-rendering="crispEdges">
+        <path fill="#2d6614" d="M2 7h2v6H2zm4-4h2v10H6zm5 2h2v8h-2zm4-5h2v13h-2zm5 4h2v9h-2z"/>
+        <path fill="#5ec42f" d="M3 6h2v7H3zm4-4h2v11H7zm5 2h2v9h-2zm4-4h2v13h-2zm5 4h2v9h-2z"/>
+        <path fill="#86e856" d="M7 2h2v3H7zm9-2h2v3h-2zm5 4h2v2h-2z"/>
+      </svg>
+    </div>
+
+    <!-- ЛЕВЫЙ ЭЛЕЙ С КРАСНЫМ СЕРДЦЕМ (точное попиксельное воссоздание image_eb9f22.png) -->
+    <div class="allay-sprite allay-left" aria-hidden="true">
+      <span class="allay-sparkle" style="top: 8px; left: 12px; animation-delay: 0s;"></span>
+      <span class="allay-sparkle" style="bottom: 14px; left: 18px; background: #ff85a1; animation-delay: 0.7s;"></span>
+      <span class="allay-sparkle" style="bottom: 6px; right: 20px; background: #ffe066; animation-delay: 1.3s;"></span>
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <!-- Тёмно-синий пиксельный контур головы и туловища (#003b5c) -->
+        <path fill="#003b5c" d="
+          M7 3h14v1h1v11h-1v8h-4v3h-2v1h-4v-1H9v-3H6v-8H6V4h1V3z
+        "/>
+        <!-- Левое крыло -->
+        <path fill="#003b5c" d="M2 14h4v6H2v-2h1v-2H2v-2z"/>
+        <path fill="#1db8f8" d="M3 15h3v1H4v2h2v1H3v-1h1v-2H3v-1z"/>
+        <path fill="#38f3ff" d="M3 15h2v1H3z"/>
+        <path fill="#0288d1" d="M3 18h3v1H3z"/>
+
+        <!-- Правое вытянутое крыло -->
+        <path fill="#003b5c" d="M21 15h5v-1h4v2h-1v2h1v2h-4v-1h-5v-4z"/>
+        <path fill="#1db8f8" d="M21 16h5v-1h3v1h-2v2h2v1h-3v-1h-5v-2z"/>
+        <path fill="#0288d1" d="M21 17h4v1h-4zm5 1h3v1h-3z"/>
+
+        <!-- Яркая голубая макушка (#38f3ff) -->
+        <path fill="#38f3ff" d="M7 4h11v3h-2V6H9v1H7V4z"/>
+        <!-- Основной голубой цвет головы (#1db8f8) -->
+        <path fill="#1db8f8" d="M7 7h2v1h7V7h2v8H7V7z"/>
+        <!-- Тень справа на 3D-кубе головы (#0288d1 и #0277bd) -->
+        <path fill="#0288d1" d="M18 4h1v11h-1V4z"/>
+        <path fill="#0277bd" d="M19 4h2v11h-2V4z"/>
+        <!-- Блик на лбу (#0288d1) -->
+        <path fill="#0288d1" d="M10 6h5v3h-5V6z"/>
+
+        <!-- Счастливые глазки ^ ^ (#ffffff) -->
+        <path fill="#ffffff" d="
+          M9 9h2v1H9V9z
+          M8 10h1v1H8v-1z
+          M11 10h1v1h-1v-1z
+          M14 9h2v1h-2V9z
+          M13 10h1v1h-1v-1z
+          M16 10h1v1h-1v-1z
+        "/>
+
+        <!-- Нижняя часть туловища и лапка под сердцем -->
+        <path fill="#1db8f8" d="M7 15h11v7H7v-7z"/>
+        <path fill="#0288d1" d="M18 15h2v7h-2v-7zm-3 7h2v3h-2v-3z"/>
+        <path fill="#38f3ff" d="M19 20h1v1h-1z"/>
+
+        <!-- Большое глянцевое красное пиксельное сердце (#000000 контур) -->
+        <path fill="#000000" d="
+          M9 14h3v1h1v1h2v-1h1v-1h3v1h1v1h1v5h-1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1H9v-1H8v-2H7v-5h1v-1h1v-1z
+        "/>
+        <!-- Основная заливка сердца (#e60000) -->
+        <path fill="#e60000" d="
+          M9 15h3v1h1v1h2v-1h1v-1h3v1h1v5h-1v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1H9v-1H8v-2H8v-5h1v-1z
+        "/>
+        <!-- Тёмно-красная тень по правому и нижнему краю сердца (#b30000) -->
+        <path fill="#b30000" d="
+          M19 16h1v5h-1v2h-1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h1v-1h1v-2h1v-5z
+        "/>
+        <!-- Глянцевые белые и розовые блики на левой дольке сердца -->
+        <path fill="#ff8080" d="M10 16h2v1h-2v-1zM9 17h1v3H9v-3z"/>
+        <path fill="#ffffff" d="M10 17h1v1h-1v-1zM9 18h1v1H9v-1z"/>
+      </svg>
+    </div>
+
+    <!-- ПРАВЫЙ ЭЛЕЙ С ВЕРТИКАЛЬНЫМИ ГЛАЗАМИ (точное попиксельное воссоздание image_eb9f20.png) -->
+    <div class="allay-sprite allay-right" aria-hidden="true">
+      <span class="allay-sparkle" style="top: 10px; right: 14px; animation-delay: 0.4s;"></span>
+      <span class="allay-sparkle" style="bottom: 12px; right: 10px; background: #ffffff; animation-delay: 1s;"></span>
+      <span class="allay-sparkle" style="bottom: 8px; left: 18px; animation-delay: 1.6s;"></span>
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <!-- Тёмно-синий контур головы, рук и ног (#003b5c) -->
+        <path fill="#003b5c" d="
+          M7 4h14v1h1v11h-1v2h1v4h-3v-1h-1v4h-1v1h-5v-1h-1v-4H9v1H6v-4h1v-2H6V5h1V4z
+        "/>
+        <!-- Левое крыло -->
+        <path fill="#003b5c" d="M2 14h4v6H2v-2h1v-2H2v-2z"/>
+        <path fill="#1db8f8" d="M3 15h3v1H4v2h2v1H3v-1h1v-2H3v-1z"/>
+        <path fill="#38f3ff" d="M3 15h2v1H3z"/>
+        <path fill="#0288d1" d="M3 18h3v1H3z"/>
+
+        <!-- Правое вытянутое крыло -->
+        <path fill="#003b5c" d="M22 15h4v-1h4v2h-1v2h1v2h-4v-1h-4v-4z"/>
+        <path fill="#1db8f8" d="M22 16h4v-1h3v1h-2v2h2v1h-3v-1h-4v-2z"/>
+        <path fill="#38f3ff" d="M22 16h3v1h-3z"/>
+        <path fill="#0288d1" d="M22 17h3v1h-3zm4 1h3v1h-3z"/>
+
+        <!-- Яркая голубая макушка (#38f3ff) -->
+        <path fill="#38f3ff" d="M7 5h11v3h-2V7H9v1H7V5z"/>
+        <!-- Основной голубой цвет головы (#1db8f8) -->
+        <path fill="#1db8f8" d="M7 8h2v1h7V8h2v8H7V8z"/>
+        <!-- Тень справа на 3D-кубе головы (#0288d1 и #0277bd) -->
+        <path fill="#0288d1" d="M18 5h1v11h-1V5z"/>
+        <path fill="#0277bd" d="M19 5h2v11h-2V5z"/>
+        <!-- Блик на лбу (#0288d1) -->
+        <path fill="#0288d1" d="M10 7h5v3h-5V7z"/>
+
+        <!-- Вертикальные пиксельные глаза (верх светло-серый #e2e8f0, низ белый #ffffff) -->
+        <path fill="#e2e8f0" d="M9 9h2v2H9V9zm5 0h2v2h-2V9z"/>
+        <path fill="#ffffff" d="M9 11h2v2H9v-2zm5 0h2v2h-2v-2z"/>
+
+        <!-- Туловище, ручки и две маленькие ножки -->
+        <path fill="#1db8f8" d="M10 16h6v8h-1v-1h-1v1h-1v-1h-1v1h-1v-8z"/>
+        <path fill="#0288d1" d="M15 16h2v7h-1v1h-1v-8z"/>
+        <!-- Левая и правая светло-голубые ручки (#38f3ff) -->
+        <path fill="#38f3ff" d="M7 18h2v3H7v-3zm11 0h2v3h-2v-3z"/>
+      </svg>
+    </div>
+
+    <!-- Верхняя шапка из блоков дёрна и земли -->
+    <div class="dirt-grass-header">
+      <div class="grass-cap-layer"></div>
+    </div>
+
+    <!-- Резная каменная рамка -->
+    <div class="stone-bricks-frame">
+      <div class="chisel-corner chisel-tl"></div>
+      <div class="chisel-corner chisel-tr"></div>
+      <div class="chisel-corner chisel-bl"></div>
+      <div class="chisel-corner chisel-br"></div>
+
+      <div class="stone-inner-panel">
+        <h1>РОЗЫГРЫШ<br>ОТ SIDJEV</h1>
+        <p class="subtitle" id="subtitleText">
+          Укажи ник на Twitch и номер телефона один раз — дальше участие в один клик.
+        </p>
+
+        <!-- Форма первичной регистрации -->
+        <form id="regForm" novalidate>
+          <div class="form-group">
+            <label class="field-label" for="twitchInput">Никнейм на Twitch</label>
+            <input type="text" id="twitchInput" placeholder="streamer_pro" autocomplete="username" enterkeyhint="next" required />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="phoneInput">Номер телефона</label>
+            <div class="phone-row">
+              <input type="tel" id="phoneInput" placeholder="+7 999 000-00-00" inputmode="tel" autocomplete="tel" enterkeyhint="done" required />
+              <button type="button" class="btn-tg" id="tgPhoneBtn" title="Подтянуть номер из Telegram">TG</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row" for="consent">
+            <input type="checkbox" id="consent" required />
+            <span>Согласен на обработку персональных данных. Подтверждаю, что мне есть 18 лет.</span>
+          </label>
+
+          <button type="submit" class="btn-primary" id="submitBtn">
+            <svg class="pickaxe-icon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <path fill="#1e2426" d="M4 1h7v1h2v1h1v2h1v7h-1v-4h-1V6h-1V5h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1V9h1V8h1V7h1V6h1V5H6V4H4V3H2V2h2V1z"/>
+              <path fill="#4deeea" d="M5 2h6v1h2v2h1v5h-1V6h-1V5h-1V4h-1V3H5V2z"/>
+              <path fill="#209cee" d="M6 3h4v1h2v1h1v3h-1V6h-1V5H9V4H6V3z"/>
+              <path fill="#8a5a36" d="M9 6h1v1H9v1H8v1H7v1H6v1H5v1H3v-1h1v-1h1V9h1V8h1V7h1V6h1z"/>
+              <path fill="#5c3a21" d="M9 7h1v1H9v1H8v1H7v1H6v1H4v-1h1v-1h1V9h1V8h1V7h1z"/>
+            </svg>
+            <span>УЧАСТВОВАТЬ</span>
+          </button>
+          <div class="error-text" id="errorText"></div>
+        </form>
+
+        <!-- Блок для уже зарегистрированных пользователей -->
+        <div id="returningBlock" class="hidden">
+          <div class="saved-box">
+            <div><span>Twitch:</span> <strong id="savedTwitch"></strong></div>
+            <div><span>Телефон:</span> <strong id="savedPhone"></strong></div>
+          </div>
+          <button type="button" class="btn-primary" id="quickJoinBtn">
+            <svg class="pickaxe-icon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <path fill="#1e2426" d="M4 1h7v1h2v1h1v2h1v7h-1v-4h-1V6h-1V5h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1V9h1V8h1V7h1V6h1V5H6V4H4V3H2V2h2V1z"/>
+              <path fill="#4deeea" d="M5 2h6v1h2v2h1v5h-1V6h-1V5h-1V4h-1V3H5V2z"/>
+              <path fill="#209cee" d="M6 3h4v1h2v1h1v3h-1V6h-1V5H9V4H6V3z"/>
+              <path fill="#8a5a36" d="M9 6h1v1H9v1H8v1H7v1H6v1H5v1H3v-1h1v-1h1V9h1V8h1V7h1V6h1z"/>
+              <path fill="#5c3a21" d="M9 7h1v1H9v1H8v1H7v1H6v1H4v-1h1v-1h1V9h1V8h1V7h1z"/>
+            </svg>
+            <span>УЧАСТВОВАТЬ В ОДИН КЛИК</span>
+          </button>
+          <p class="reset-link" id="resetDataBtn">Изменить данные</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно успешного участия -->
+  <div id="successModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <span class="modal-emoji">🎉</span>
+      <div class="modal-title">Вы участник!</div>
+      <button type="button" class="btn-primary" id="modalCloseBtn">ОК</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. ГЕНЕРАЦИЯ ЗВЁЗД, СФЕР ОПЫТА (XP ORBS) И СВЕТЛЯЧКОВ В ЛЕСУ
+       ===================================================================== */
+    (function populateAtmosphere() {
+      const starsContainer = document.getElementById("nightStars");
+      for (let i = 0; i < 38; i++) {
+        const star = document.createElement("div");
+        star.className = "twinkle-star";
+        const size = i % 5 === 0 ? 4 : 2;
+        star.style.width = size + "px";
+        star.style.height = size + "px";
+        star.style.left = (Math.random() * 98) + "%";
+        star.style.top = (Math.random() * 44) + "%";
+        star.style.animationDuration = (1.6 + Math.random() * 2.5).toFixed(2) + "s";
+        star.style.animationDelay = (Math.random() * 2).toFixed(2) + "s";
+        starsContainer.appendChild(star);
+      }
+
+      const particlesContainer = document.getElementById("skyParticles");
+      const orbs = [
+        { left: "26%", top: "21%", size: 12, delay: "0s" },
+        { left: "63%", top: "17%", size: 16, delay: "0.8s" },
+        { left: "72%", top: "14%", size: 10, delay: "1.5s" }
+      ];
+      orbs.forEach((o) => {
+        const orb = document.createElement("div");
+        orb.className = "xp-orb";
+        orb.style.left = o.left;
+        orb.style.top = o.top;
+        orb.style.width = o.size + "px";
+        orb.style.height = o.size + "px";
+        orb.style.animationDelay = o.delay;
+        particlesContainer.appendChild(orb);
+      });
+
+      for (let i = 0; i < 16; i++) {
+        const fly = document.createElement("div");
+        fly.className = "firefly";
+        const size = i % 3 === 0 ? 4 : 3;
+        fly.style.width = size + "px";
+        fly.style.height = size + "px";
+        fly.style.left = (5 + Math.random() * 90) + "%";
+        fly.style.top = (35 + Math.random() * 55) + "%";
+        fly.style.animationDuration = (3.5 + Math.random() * 4).toFixed(2) + "s";
+        fly.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+        particlesContainer.appendChild(fly);
+      }
+    })();
+
+    /* =====================================================================
+       2. ЛОГИКА TELEGRAM WEBAPP, ВАЛИДАЦИЯ И СОХРАНЕНИЕ В LOCALSTORAGE
+       ===================================================================== */
+    const tg = window.Telegram?.WebApp;
+    tg?.expand();
+    tg?.ready();
+
+    const regForm = document.getElementById("regForm");
+    const returningBlock = document.getElementById("returningBlock");
+    const successModal = document.getElementById("successModal");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+    const twitchInput = document.getElementById("twitchInput");
+    const phoneInput = document.getElementById("phoneInput");
+    const tgPhoneBtn = document.getElementById("tgPhoneBtn");
+    const quickJoinBtn = document.getElementById("quickJoinBtn");
+    const resetDataBtn = document.getElementById("resetDataBtn");
+    const consent = document.getElementById("consent");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorText = document.getElementById("errorText");
+    const subtitleText = document.getElementById("subtitleText");
+
+    const STORAGE_KEY = "twitch_giveaway_user";
+    let isSending = false;
+
+    function loadSaved() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function renderState() {
+      const savedUser = loadSaved();
+      if (savedUser && savedUser.twitch && savedUser.phone) {
+        regForm.classList.add("hidden");
+        returningBlock.classList.remove("hidden");
+        successModal.classList.add("hidden");
+        document.getElementById("savedTwitch").textContent = savedUser.twitch;
+        document.getElementById("savedPhone").textContent = savedUser.phone;
+        subtitleText.textContent = "Данные сохранены. Жми кнопку для участия:";
+      } else {
+        regForm.classList.remove("hidden");
+        returningBlock.classList.add("hidden");
+        subtitleText.textContent = "Укажи ник на Twitch и номер телефона один раз — дальше участие в один клик.";
+      }
+    }
+    renderState();
+
+    function validateTwitch(nick) {
+      return /^[a-zA-Z0-9_]{4,25}$/.test(nick);
+    }
+
+    function showError(text) {
+      errorText.textContent = text;
+    }
+
+    modalCloseBtn.addEventListener("click", () => {
+      successModal.classList.add("hidden");
+      renderState();
+    });
+
+    tgPhoneBtn.addEventListener("click", () => {
+      const tgPhone = tg?.initDataUnsafe?.user?.phone_number;
+      if (tgPhone) {
+        phoneInput.value = tgPhone;
+        showError("");
+      } else {
+        showError("Telegram не передал номер. Введи вручную.");
+      }
+    });
+
+    async function sendToBot(twitch, phone) {
+      if (isSending) return;
+      isSending = true;
+      submitBtn.disabled = true;
+      quickJoinBtn.disabled = true;
+
+      const payload = JSON.stringify({
+        action: "join_giveaway",
+        twitch_nick: twitch,
+        phone: phone
+      });
+
+      try {
+        if (tg?.sendData) {
+          tg.sendData(payload);
+        }
+      } catch (e) {
+        console.log("WebApp sendData:", e);
+      }
+
+      isSending = false;
+      submitBtn.disabled = false;
+      quickJoinBtn.disabled = false;
+      regForm.classList.add("hidden");
+      returningBlock.classList.add("hidden");
+      successModal.classList.remove("hidden");
+    }
+
+    regForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      showError("");
+
+      const twitch = twitchInput.value.trim();
+      const phone = phoneInput.value.trim();
+
+      if (!validateTwitch(twitch)) {
+        showError("Ник Twitch: 4–25 символов, только латиница, цифры и _.");
+        return;
+      }
+      if (!phone) {
+        showError("Введи номер телефона.");
+        return;
+      }
+      if (!consent.checked) {
+        showError("Нужно согласие на обработку данных.");
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ twitch, phone }));
+      sendToBot(twitch, phone);
+    });
+
+    quickJoinBtn.addEventListener("click", () => {
+      const savedUser = loadSaved();
+      if (!savedUser) {
+        renderState();
+        return;
+      }
+      sendToBot(savedUser.twitch, savedUser.phone);
+    });
+
+    resetDataBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderState();
+    });
+  </script>
+</body>
+</html>
