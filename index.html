@@ -1216,10 +1216,13 @@
               </div>
 
               <div class="form-group">
-                <label class="field-label" for="phoneInput">Номер телефона</label>
+                <label class="field-label" for="phoneInput">Номер телефона (вручную или через кнопку TG)</label>
                 <div class="phone-row">
                   <input type="tel" id="phoneInput" placeholder="+7 999 000-00-00" inputmode="tel" autocomplete="tel" enterkeyhint="done" required />
-                  <button type="button" class="btn-tg" id="tgPhoneBtn" title="Подтянуть номер из Telegram">TG</button>
+                  <button type="button" class="btn-tg" id="tgPhoneBtn" title="Привязать номер из Telegram" style="min-width: 96px; font-family: 'Rubik', sans-serif; font-size: 11px;">📱 Из TG</button>
+                </div>
+                <div style="font-size: 10px; color: #d5d8de; margin-top: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.7);">
+                  🔒 Другие участники видят только твой ник Twitch, номер скрыт.
                 </div>
               </div>
 
@@ -1309,6 +1312,10 @@
           <div class="results-summary-box" id="adminResultSummary">
             Ожидание запуска рулетки...
           </div>
+          <div class="phone-row" style="margin-top: 8px;">
+            <button type="button" class="btn-gold" id="rerollBtn" style="margin-top: 0; flex: 1; font-size: 8px;">🔄 НОВЫЙ ПОБЕДИТЕЛЬ</button>
+            <button type="button" class="btn-tg" id="copyResultsPostBtn" style="height: 40px; flex: 1; font-family: 'Rubik', sans-serif; font-size: 11.5px;">📋 ИТОГИ ДЛЯ ТГК</button>
+          </div>
 
           <div class="admin-divider">
             <div class="tg-settings-box">
@@ -1364,12 +1371,16 @@
 
             <div class="phone-row">
               <div class="form-group" style="flex: 1;">
-                <label class="field-label" for="admMinutesInput">Минут (0=ручн)</label>
+                <label class="field-label" for="admMinutesInput">Мин (0=ручн)</label>
                 <input type="number" id="admMinutesInput" value="0" min="0" />
               </div>
               <div class="form-group" style="flex: 1;">
-                <label class="field-label" for="admMaxInput">Лимит чел (0=∞)</label>
+                <label class="field-label" for="admMaxInput">Лимит (0=∞)</label>
                 <input type="number" id="admMaxInput" value="0" min="0" />
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label class="field-label" for="admReplyMinutesInput">Отписка (мин)</label>
+                <input type="number" id="admReplyMinutesInput" value="15" min="1" />
               </div>
             </div>
 
@@ -1379,7 +1390,11 @@
             <button type="button" class="btn-red" id="resetAllRafflesBtn">🗑️ СБРОСИТЬ ВСЕ РОЗЫГРЫШИ</button>
           </div>
 
-          <div class="participants-list" id="adminParticipantsList">Список пуст</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <span style="font-size:11px;font-weight:700;color:#fff;">Участники (номера скрыты для стрима):</span>
+            <button type="button" class="btn-tg" id="togglePhonesBtn" style="height:26px;min-width:auto;padding:0 8px;font-family:'Rubik',sans-serif;font-size:10.5px;">👁️ Показать номера</button>
+          </div>
+          <div class="participants-list" id="adminParticipantsList" style="margin-top:5px;">Список пуст</div>
 
           <p class="reset-link" id="backToUserBtn">← Вернуться к форме</p>
         </div>
@@ -1521,6 +1536,8 @@
     var CACHE_RAFFLES_KEY = "sidjev_raffles_cache_v1";
 
     var isSending = false;
+    var showPhonesInAdmin = false;
+    var phoneBoundViaTg = false;
     var activeUserMode = "active"; // "active" | "mine"
 
     var defaultStarterRaffle = {
@@ -1530,6 +1547,8 @@
       image: "",
       endTime: 0,
       maxPeople: 0,
+      replyMinutes: 15,
+      excludedWinners: [],
       active: true,
       winner: "",
       winnerTicket: 0,
@@ -1699,6 +1718,59 @@
           body: params
         });
       } catch (e) {}
+    }
+
+    function buildResultsPostText(raffle, totalCount, ticketNum, winnerNick, replyMins) {
+      var title = (raffle && raffle.prize) ? raffle.prize : "РОЗЫГРЫШ ОТ SIDJEV";
+      var mins = parseInt(replyMins || (raffle && raffle.replyMinutes) || 15, 10) || 15;
+      return "🏆 Итоги розыгрыша — " + title + "\n\n" +
+        "👥 Участников: " + totalCount + "\n" +
+        "🎟️ Билетов: " + totalCount + "\n" +
+        "🎁 Победителей: 1\n\n" +
+        "🥇 ВЫПАЛ БИЛЕТ №" + ticketNum + " — " + winnerNick + " 🎉\n\n" +
+        "📩 Победителю необходимо отписать @Sidjev в течение " + mins + " минут для получения приза.";
+    }
+
+    async function publishResultsToChannel(raffle, totalCount, ticketNum, winnerNick, replyMins) {
+      var conf = saveTgConf();
+      var cleanToken = normalizeBotToken((raffle && raffle.tgToken) || conf.token);
+      var chatId = normalizeChannelId((raffle && raffle.tgChatId) || conf.channel);
+      if (!cleanToken || !chatId) return null;
+
+      var title = escapeHtml((raffle && raffle.prize) ? raffle.prize : "РОЗЫГРЫШ ОТ SIDJEV");
+      var mins = parseInt(replyMins || (raffle && raffle.replyMinutes) || 15, 10) || 15;
+      var caption =
+        "🏆 <b>Итоги розыгрыша — " + title + "</b>\n\n" +
+        "👥 Участников: <b>" + totalCount + "</b>\n" +
+        "🎟️ Билетов: <b>" + totalCount + "</b>\n" +
+        "🎁 Победителей: <b>1</b>\n\n" +
+        "🥇 <b>ВЫПАЛ БИЛЕТ №" + ticketNum + " — " + escapeHtml(winnerNick) + "</b> 🎉\n\n" +
+        "📩 Победителю необходимо отписать @Sidjev в течение <b>" + mins + " минут</b> для получения приза.";
+
+      var miniAppUrl = "https://t.me/" + BOT_USERNAME;
+      var replyMarkupStr = JSON.stringify({
+        inline_keyboard: [[
+          { text: "🏁 Смотреть результаты", url: miniAppUrl }
+        ]]
+      });
+
+      var params = new URLSearchParams();
+      params.append("chat_id", chatId);
+      params.append("parse_mode", "HTML");
+      params.append("reply_markup", replyMarkupStr);
+      params.append("text", caption);
+
+      try {
+        var res = await fetch("https://api.telegram.org/bot" + cleanToken + "/sendMessage", {
+          method: "POST",
+          body: params
+        });
+        var json = await res.json();
+        if (json && json.ok) return { ok: true };
+        return { error: (json && json.description) || "Ошибка отправки итогов в канал" };
+      } catch (e) {
+        return { error: e.message || "Failed to fetch" };
+      }
     }
 
     function showNotice(text) {
@@ -1951,12 +2023,28 @@
       var infoEl = document.getElementById("giveawayInfo");
       if (!curRaffle.active) {
         infoEl.style.color = "#ffe066";
-        var ticketStr = curRaffle.winnerTicket ? " • Билет №" + curRaffle.winnerTicket : "";
-        var totalStr = curRaffle.totalAtDraw ? " (из " + curRaffle.totalAtDraw + " уч.)" : "";
         var cleanWinnerNick = String(curRaffle.winner || "").replace(/\s*\([^)]*\)/g, "").trim();
-        infoEl.innerHTML = curRaffle.winner
-          ? "🏆 ЗАВЕРШЁН!<br>" + escapeHtml(cleanWinnerNick) + ticketStr + totalStr
-          : "🔴 Приём заявок закрыт";
+        var rMins = curRaffle.replyMinutes || 15;
+        if (curRaffle.winner) {
+          var deadlineHtml = "";
+          if (curRaffle.replyDeadline && curRaffle.replyDeadline > Date.now()) {
+            var remSec = Math.max(0, Math.floor((curRaffle.replyDeadline - Date.now()) / 1000));
+            var remM = Math.floor(remSec / 60);
+            var remS = remSec % 60;
+            deadlineHtml = "<br>⏳ Отписать @Sidjev: <b>" + remM + " мин " + (remS < 10 ? "0" : "") + remS + " сек</b>";
+          } else if (curRaffle.replyDeadline) {
+            deadlineHtml = "<br>⌛ Время на отписку (" + rMins + " мин) истекло";
+          } else {
+            deadlineHtml = "<br>📩 Отписать @Sidjev в течение " + rMins + " мин.";
+          }
+          infoEl.innerHTML =
+            "🏆 <b>" + escapeHtml(curRaffle.prize || "РОЗЫГРЫШ") + "</b><br>" +
+            "👥 Участников: " + (curRaffle.totalAtDraw || curParts.length) + "<br>" +
+            "🥇 ВЫПАЛ БИЛЕТ №" + (curRaffle.winnerTicket || 1) + " — <b>" + escapeHtml(cleanWinnerNick) + "</b> 🎉" +
+            deadlineHtml;
+        } else {
+          infoEl.innerHTML = "🔴 Приём заявок закрыт";
+        }
       } else {
         infoEl.style.color = "#7fff3f";
         var txt = "🟢 Идёт набор! Участников: " + curParts.length;
@@ -2045,12 +2133,26 @@
       var summaryEl = document.getElementById("adminResultSummary");
       if (admRaffle.winner || admRaffle.winnerTicket) {
         var totalShown = admRaffle.totalAtDraw || admParts.length;
+        var cleanAdmWin = String(admRaffle.winner || "—").replace(/\s*\([^)]*\)/g, "").trim();
+        var admReplyMins = admRaffle.replyMinutes || 15;
+        var timerStr = "";
+        if (admRaffle.replyDeadline) {
+          var leftS = Math.max(0, Math.floor((admRaffle.replyDeadline - Date.now()) / 1000));
+          if (leftS > 0) {
+            var lM = Math.floor(leftS / 60);
+            var lS = leftS % 60;
+            timerStr = "<br>⏳ На отписку @Sidjev: <b>" + lM + " мин " + (lS < 10 ? "0" : "") + lS + " сек</b>";
+          } else {
+            timerStr = "<br>⚠️ <b>Время на отписку (" + admReplyMins + " мин) вышло! Можно выбрать нового победителя.</b>";
+          }
+        }
         summaryEl.innerHTML =
-          "📊 Всего участников: <b>" + totalShown + "</b><br>" +
-          "🎟️ Выпавший билет: <b>№" + (admRaffle.winnerTicket || "—") + "</b><br>" +
-          "🏆 Победитель: <b>" + escapeHtml(String(admRaffle.winner || "—").replace(/\s*\([^)]*\)/g, "").trim()) + "</b>";
+          "🏆 <b>Итоги — " + escapeHtml(admRaffle.prize || "") + "</b><br>" +
+          "👥 Участников: <b>" + totalShown + "</b> • Победителей: <b>1</b><br>" +
+          "🥇 <b>ВЫПАЛ БИЛЕТ №" + (admRaffle.winnerTicket || "—") + " — " + escapeHtml(cleanAdmWin) + "</b> 🎉" +
+          timerStr;
       } else {
-        summaryEl.innerHTML = "Участников в розыгрыше: <b>" + admParts.length + "</b> • Билет ещё не разыгран";
+        summaryEl.innerHTML = "Участников в розыгрыше: <b>" + admParts.length + "</b> • На отписку: <b>" + (admRaffle.replyMinutes || 15) + " мин.</b>";
       }
 
       var listEl = document.getElementById("adminParticipantsList");
@@ -2059,7 +2161,10 @@
       } else {
         listEl.innerHTML = admParts
           .map(function(p, i) {
-            return "🎟️ Билет #" + (i + 1) + " — <b>" + escapeHtml(p.twitch) + "</b> (" + escapeHtml(p.phone) + ")";
+            var masked = showPhonesInAdmin
+              ? escapeHtml(p.phone)
+              : (String(p.phone || "").slice(0, 4) + "***" + String(p.phone || "").slice(-2));
+            return "🎟️ Билет #" + (i + 1) + " — <b>" + escapeHtml(p.twitch) + "</b> <span style='color:#ffe066;'>(" + masked + ")</span>";
           })
           .join("<br>");
       }
@@ -2078,13 +2183,56 @@
       renderUserForm();
     });
 
+    function formatRuPhone(raw) {
+      var digits = String(raw || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.length === 11 && digits[0] === "8") digits = "7" + digits.slice(1);
+      if (digits.length === 10 && digits[0] === "9") digits = "7" + digits;
+      return "+" + digits;
+    }
+
+    phoneInput.addEventListener("input", function() { phoneBoundViaTg = false; });
+
     tgPhoneBtn.addEventListener("click", function() {
-      var tgPhone = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.phone_number;
-      if (tgPhone) {
-        phoneInput.value = tgPhone;
-        showError("");
+      showError("");
+      var directPhone = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.phone_number;
+      if (directPhone) {
+        phoneInput.value = formatRuPhone(directPhone);
+        phoneBoundViaTg = true;
+        return;
+      }
+
+      if (tg && typeof tg.requestContact === "function") {
+        tgPhoneBtn.disabled = true;
+        tgPhoneBtn.textContent = "...";
+        try {
+          tg.requestContact(function(isShared, eventData) {
+            tgPhoneBtn.disabled = false;
+            tgPhoneBtn.textContent = "TG";
+            if (isShared) {
+              var sharedPhone =
+                (eventData && eventData.responseUnsafe && eventData.responseUnsafe.contact && eventData.responseUnsafe.contact.phone_number) ||
+                (eventData && eventData.contact && eventData.contact.phone_number) ||
+                (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.phone_number) ||
+                "";
+              if (sharedPhone) {
+                phoneInput.value = formatRuPhone(sharedPhone);
+                phoneBoundViaTg = true;
+                showError("");
+              } else {
+                showError("Контакт получен! Если поле пустое — впиши номер вручную.");
+              }
+            } else {
+              showError("Ты отменил отправку контакта. Введи номер вручную.");
+            }
+          });
+        } catch (err) {
+          tgPhoneBtn.disabled = false;
+          tgPhoneBtn.textContent = "TG";
+          showError("Не удалось запросить контакт. Введи номер вручную.");
+        }
       } else {
-        showError("Telegram не передал номер. Введи вручную.");
+        showError("Кнопка TG работает только внутри Telegram. Введи номер вручную.");
       }
     });
 
@@ -2116,6 +2264,7 @@
         var entry = {
           twitch: twitch,
           phone: phone,
+          phoneSource: phoneBoundViaTg ? "telegram" : "manual",
           tgId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
             ? String(tg.initDataUnsafe.user.id) : "",
           tgUser: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username) || "гость",
@@ -2248,59 +2397,97 @@
       }
     });
 
+    document.getElementById("togglePhonesBtn").addEventListener("click", function() {
+      showPhonesInAdmin = !showPhonesInAdmin;
+      this.textContent = showPhonesInAdmin ? "🙈 Скрыть номера" : "👁️ Показать номера";
+      updateAllUI();
+    });
+
     document.getElementById("backToUserBtn").addEventListener("click", function() {
       adminView.classList.add("hidden");
       userView.classList.remove("hidden");
       updateAllUI();
     });
 
-    // Рулетка с замедлением и выводом количества участников + номера выпавшего билета
-    document.getElementById("spinBtn").addEventListener("click", async function() {
+    // Рулетка с замедлением, рероллом не отписавших и автопубликацией итогов в ТГК
+    async function runRouletteDraw(isReroll) {
       await syncGiveawayState();
       var targetRaffle = rafflesMap[selectedAdminRaffleId];
-      var parts = targetRaffle && targetRaffle.participants
+      var allParts = targetRaffle && targetRaffle.participants
         ? Object.values(targetRaffle.participants)
             .filter(function(p) { return p && p.twitch && p.phone; })
             .sort(function(a, b) { return (a.time || 0) - (b.time || 0); })
         : [];
 
-      if (!parts.length) {
+      if (!allParts.length) {
         showNotice("В этом розыгрыше пока нет участников!");
         return;
       }
 
+      var excluded = Array.isArray(targetRaffle.excludedWinners) ? targetRaffle.excludedWinners.slice() : [];
+      if (isReroll && targetRaffle.winner) {
+        var prevWinLower = String(targetRaffle.winner).replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+        if (prevWinLower && excluded.indexOf(prevWinLower) === -1) {
+          excluded.push(prevWinLower);
+        }
+      } else if (!isReroll) {
+        excluded = [];
+      }
+
+      var eligible = [];
+      for (var i = 0; i < allParts.length; i++) {
+        var nickLower = allParts[i].twitch.toLowerCase();
+        if (excluded.indexOf(nickLower) === -1) {
+          eligible.push({ participant: allParts[i], ticket: i + 1 });
+        }
+      }
+
+      if (!eligible.length) {
+        showNotice("Больше нет свободных участников для перевыбора!");
+        return;
+      }
+
       var spinBtn = document.getElementById("spinBtn");
+      var rerollBtn = document.getElementById("rerollBtn");
       var slotDisplay = document.getElementById("slotDisplay");
       spinBtn.disabled = true;
+      rerollBtn.disabled = true;
       slotDisplay.classList.add("spinning");
 
-      var totalCount = parts.length;
-      var winIndex = Math.floor(Math.random() * totalCount);
-      var winner = parts[winIndex];
-      var winningTicket = winIndex + 1;
+      var totalCount = allParts.length;
+      var chosen = eligible[Math.floor(Math.random() * eligible.length)];
+      var winner = chosen.participant;
+      var winningTicket = chosen.ticket;
+      var replyMins = parseInt(document.getElementById("admReplyMinutesInput").value, 10) || targetRaffle.replyMinutes || 15;
 
       var step = 0;
       var totalSteps = 32;
 
       function spinStep() {
-        var rndIdx = (step === totalSteps) ? winIndex : Math.floor(Math.random() * totalCount);
-        var rnd = parts[rndIdx];
+        var showObj = (step === totalSteps)
+          ? chosen
+          : eligible[Math.floor(Math.random() * eligible.length)];
         slotDisplay.style.color = step === totalSteps ? "#7fff3f" : "#7df9ff";
-        slotDisplay.innerHTML = "🎟️ #" + (rndIdx + 1) + " • " + escapeHtml(rnd.twitch);
+        slotDisplay.innerHTML = "🎟️ №" + showObj.ticket + " — " + escapeHtml(showObj.participant.twitch);
 
         if (step >= totalSteps) {
           slotDisplay.classList.remove("spinning");
           slotDisplay.style.color = "#7fff3f";
           slotDisplay.innerHTML =
-            "🏆 БИЛЕТ №" + winningTicket + "<br>" +
+            "🥇 БИЛЕТ №" + winningTicket + "<br>" +
             '<span style="font-size:10.5px;color:#fff;font-family:\'Rubik\',sans-serif;">' +
-            escapeHtml(winner.twitch) + "</span>";
+            escapeHtml(winner.twitch) + " 🎉</span>";
           spinBtn.disabled = false;
+          rerollBtn.disabled = false;
 
+          var deadlineTs = Date.now() + replyMins * 60000;
           targetRaffle.active = false;
           targetRaffle.winner = winner.twitch;
           targetRaffle.winnerTicket = winningTicket;
           targetRaffle.totalAtDraw = totalCount;
+          targetRaffle.replyMinutes = replyMins;
+          targetRaffle.replyDeadline = deadlineTs;
+          targetRaffle.excludedWinners = excluded;
           saveCachedRaffles(rafflesMap);
 
           fetch(DB_URL + "/raffles/" + targetRaffle.id + ".json", {
@@ -2309,17 +2496,27 @@
               active: false,
               winner: targetRaffle.winner,
               winnerTicket: winningTicket,
-              totalAtDraw: totalCount
+              totalAtDraw: totalCount,
+              replyMinutes: replyMins,
+              replyDeadline: deadlineTs,
+              excludedWinners: excluded
             })
           }).catch(function() {});
 
           updateAllUI();
-          showNotice(
-            "ИТОГИ РОЗЫГРЫША<br><br>" +
-            "Всего участников: " + totalCount + "<br>" +
-            "Выпал билет: №" + winningTicket + "<br>" +
-            "Победитель: " + escapeHtml(winner.twitch)
-          );
+
+          publishResultsToChannel(targetRaffle, totalCount, winningTicket, winner.twitch, replyMins).then(function(pubRes) {
+            var tgNote = (pubRes && pubRes.ok)
+              ? "<br><br>📢 Пост с итогами опубликован в ТГК!"
+              : "<br><br>📋 Нажмите «Итоги для ТГК», чтобы вставить пост в канал.";
+            showNotice(
+              (isReroll ? "🔄 НОВЫЙ ПОБЕДИТЕЛЬ!<br><br>" : "🏆 ИТОГИ РОЗЫГРЫША<br><br>") +
+              "👥 Участников: " + totalCount + "<br>" +
+              "🥇 ВЫПАЛ БИЛЕТ №" + winningTicket + " — " + escapeHtml(winner.twitch) + " 🎉<br>" +
+              "📩 Отписать @Sidjev в течение " + replyMins + " мин." +
+              tgNote
+            );
+          });
           return;
         }
 
@@ -2329,6 +2526,43 @@
       }
 
       spinStep();
+    }
+
+    document.getElementById("spinBtn").addEventListener("click", function() {
+      runRouletteDraw(false);
+    });
+
+    document.getElementById("rerollBtn").addEventListener("click", function() {
+      runRouletteDraw(true);
+    });
+
+    document.getElementById("copyResultsPostBtn").addEventListener("click", async function() {
+      var admRaffle = rafflesMap[selectedAdminRaffleId];
+      if (!admRaffle || !admRaffle.winner) {
+        showNotice("Сначала запустите рулетку и выберите победителя!");
+        return;
+      }
+      var allParts = admRaffle.participants
+        ? Object.values(admRaffle.participants).filter(function(p) { return p && p.twitch; })
+        : [];
+      var totalCount = admRaffle.totalAtDraw || allParts.length;
+      var cleanWin = String(admRaffle.winner).replace(/\s*\([^)]*\)/g, "").trim();
+      var postText = buildResultsPostText(admRaffle, totalCount, admRaffle.winnerTicket || 1, cleanWin, admRaffle.replyMinutes || 15);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(postText);
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = postText;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showNotice("Текст итогов скопирован! Прикрепите картинку ROLLSIDJEV и вставьте в канал.");
+      } catch (e) {
+        showNotice("Не удалось скопировать текст.");
+      }
     });
 
     async function handleCreateRaffle(replaceAll) {
@@ -2342,6 +2576,7 @@
         var desc = document.getElementById("admPostDescInput").value.trim();
         var mins = parseInt(document.getElementById("admMinutesInput").value, 10) || 0;
         var maxP = parseInt(document.getElementById("admMaxInput").value, 10) || 0;
+        var replyMins = parseInt(document.getElementById("admReplyMinutesInput").value, 10) || 15;
         var rawUrl = admImgUrlInput.value.trim();
         var finalImage = pendingCompressedImage || (rawUrl.indexOf("http") === 0 ? rawUrl : "");
 
@@ -2355,6 +2590,8 @@
           btnLabel: chosenBtnLabel,
           endTime: mins > 0 ? Date.now() + mins * 60000 : 0,
           maxPeople: maxP,
+          replyMinutes: replyMins,
+          excludedWinners: [],
           active: true,
           winner: "",
           winnerTicket: 0,
@@ -2467,6 +2704,7 @@
     updateAllUI();
     syncGiveawayState();
     setInterval(syncGiveawayState, 5000);
+    setInterval(updateAllUI, 1000);
   </script>
 </body>
 </html>
