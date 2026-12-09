@@ -1441,9 +1441,9 @@
     const DB_URL = "https://rollsidjev-default-rtdb.firebaseio.com";
     const ADMIN_PASSWORD = "sidjev777";
     const MINI_APP_URL = "https://sidjev.github.io/RollSidjev/";
-    const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbxG6l6CoWgop_mOBiDwD24Fn3UbaJ6MyEV2n7CV9KdlNDkYI-CwOYoqELRjTY3-0UI9sA/exec";
+    const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbwPlX4ccmEz9jkP45CEBj4GcjdqPUZB3zy4C29qJxHThVgzSXQIAdLzIkdUIUJ1UWx2ew/exec";
 
-    /* Компактный кодировщик анимации в формат GIF89a на стороне клиента */
+    /* Компактный кодировщик анимации в формат GIF89a */
     var GifEncoder = (function() {
       function LzwEncoder(width, height, pixels, colorDepth) {
         var initCodeSize = Math.max(2, colorDepth);
@@ -1539,12 +1539,12 @@
         var colorMap = new Map();
         var len = rgba.length;
         for (var i = 0; i < len; i += 4) {
-          var r = rgba[i] & 0xf8;
-          var g = rgba[i + 1] & 0xf8;
-          var b = rgba[i + 2] & 0xf8;
+          var r = rgba[i] & 0xf0;
+          var g = rgba[i + 1] & 0xf0;
+          var b = rgba[i + 2] & 0xf0;
           var key = (r << 16) | (g << 8) | b;
           if (!colorMap.has(key)) {
-            if (palette.length < 128) {
+            if (palette.length < 64) {
               colorMap.set(key, palette.length);
               palette.push([r, g, b]);
             }
@@ -1554,7 +1554,7 @@
           palette.push([0, 0, 0], [255, 255, 255]);
         }
         var palSize = 2;
-        while (palSize < palette.length && palSize < 128) {
+        while (palSize < palette.length && palSize < 64) {
           palSize <<= 1;
         }
         while (palette.length < palSize) {
@@ -1610,7 +1610,7 @@
 
         for (var f = 0; f < frames.length; f++) {
           var frame = frames[f];
-          var delayCs = Math.max(2, Math.round((frame.delayMs || 100) / 10));
+          var delayCs = Math.max(4, Math.round((frame.delayMs || 100) / 10));
           var palData = buildPalette(frame.rgba);
           var pal = palData.palette;
           var palSize = palData.size;
@@ -1849,9 +1849,9 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">");
     }
 
     function normalizeBotToken(rawToken) {
@@ -2009,97 +2009,71 @@
       return btoa(parts.join(""));
     }
 
-    /* Отрисовка сцены рулетки ROLLSIDJEV в стиле кард-барабана с аватарами и золотой лентой */
-    function drawRollSidjevScene(ctx, w, h, visibleRows, winnerNick, isFinal, tick) {
+    /* Отрисовка сцены рулетки ROLLSIDJEV с прокруткой строк, золотым фокусом и прогрессом */
+    function drawRollSidjevScene(ctx, w, h, visibleRows, winnerNick, isFinal, tick, progressRatio) {
       ctx.clearRect(0, 0, w, h);
 
-      var dirtGrad = ctx.createLinearGradient(0, 0, 0, h);
-      dirtGrad.addColorStop(0, "#6b492f");
-      dirtGrad.addColorStop(0.5, "#593b24");
-      dirtGrad.addColorStop(1, "#452d1a");
-      ctx.fillStyle = dirtGrad;
+      ctx.fillStyle = "#5b3c25";
       ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = "#3c2615";
-      for (var d = 0; d < 28; d++) {
-        var dx = ((d * 73) % (w - 36)) + 18;
-        var dy = 38 + ((d * 47) % (h - 62));
-        ctx.fillRect(dx, dy, 10, 6);
+      ctx.fillStyle = "#432b19";
+      for (var d = 0; d < 20; d++) {
+        var dx = ((d * 67) % (w - 32)) + 16;
+        var dy = 34 + ((d * 41) % (h - 58));
+        ctx.fillRect(dx, dy, 8, 5);
       }
 
-      var borderW = 18;
-      ctx.fillStyle = "#7a7d82";
-      ctx.fillRect(0, 14, borderW, h - 14);
-      ctx.fillRect(w - borderW, 14, borderW, h - 14);
-      ctx.fillRect(0, h - 14, w, 14);
-
-      ctx.strokeStyle = "#2b2d30";
-      ctx.lineWidth = 2;
-      for (var by = 22; by < h - 22; by += 26) {
-        ctx.beginPath();
-        ctx.moveTo(0, by);
-        ctx.lineTo(borderW, by);
-        ctx.moveTo(w - borderW, by);
-        ctx.lineTo(w, by);
-        ctx.stroke();
-      }
+      var borderW = 16;
+      ctx.fillStyle = "#777a80";
+      ctx.fillRect(0, 12, borderW, h - 12);
+      ctx.fillRect(w - borderW, 12, borderW, h - 12);
+      ctx.fillRect(0, h - 12, w, 12);
 
       ctx.fillStyle = "#e6a817";
-      ctx.fillRect(2, Math.floor(h * 0.45), borderW - 4, 14);
-      ctx.fillRect(w - borderW + 2, Math.floor(h * 0.45), borderW - 4, 14);
-      ctx.fillStyle = "#ffe680";
-      ctx.fillRect(4, Math.floor(h * 0.45) + 2, borderW - 8, 4);
-      ctx.fillRect(w - borderW + 4, Math.floor(h * 0.45) + 2, borderW - 8, 4);
+      ctx.fillRect(2, Math.floor(h * 0.45), borderW - 4, 12);
+      ctx.fillRect(w - borderW + 2, Math.floor(h * 0.45), borderW - 4, 12);
 
       ctx.fillStyle = "#7c5538";
-      ctx.fillRect(0, 0, w, 24);
+      ctx.fillRect(0, 0, w, 20);
       ctx.fillStyle = "#56ab29";
-      ctx.fillRect(0, 0, w, 12);
-      ctx.fillStyle = "#7ed943";
-      ctx.fillRect(0, 0, w, 4);
+      ctx.fillRect(0, 0, w, 10);
       for (var gx = 0; gx < w; gx += 24) {
-        var drop = (gx % 48 === 0) ? 16 : 12;
         ctx.fillStyle = "#489420";
-        ctx.fillRect(gx + 4, 10, 12, drop - 10);
+        ctx.fillRect(gx + 4, 9, 10, (gx % 48 === 0) ? 5 : 3);
       }
 
-      var badgeW = 244;
-      var badgeH = 34;
+      var badgeW = 216;
+      var badgeH = 28;
       var badgeX = Math.floor((w - badgeW) / 2);
-      var badgeY = 8;
+      var badgeY = 6;
 
       ctx.fillStyle = "#2b2419";
       ctx.fillRect(badgeX - 2, badgeY - 2, badgeW + 4, badgeH + 4);
       ctx.fillStyle = "#5a4932";
       ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
 
-      var crownX = Math.floor(w / 2) - 18;
-      var crownY = 1;
-      ctx.fillStyle = "#2b1d05";
-      ctx.fillRect(crownX - 1, crownY, 38, 12);
+      var crownX = Math.floor(w / 2) - 14;
       ctx.fillStyle = "#ffca28";
-      ctx.fillRect(crownX, crownY + 1, 36, 9);
+      ctx.fillRect(crownX, 0, 28, 8);
       ctx.fillStyle = "#fff59d";
-      ctx.fillRect(crownX + 2, crownY + 2, 6, 4);
-      ctx.fillRect(crownX + 15, crownY + 1, 6, 4);
-      ctx.fillRect(crownX + 28, crownY + 2, 6, 4);
+      ctx.fillRect(crownX + 2, 1, 5, 3);
+      ctx.fillRect(crownX + 12, 0, 4, 3);
+      ctx.fillRect(crownX + 21, 1, 5, 3);
 
-      ctx.font = 'bold 15px "Press Start 2P", monospace';
+      ctx.font = 'bold 12px "Press Start 2P", monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#2b1804";
-      ctx.fillText("ROLLSIDJEV", Math.floor(w / 2) + 2, badgeY + badgeH / 2 + 2);
       ctx.fillStyle = "#ffd54f";
-      ctx.fillText("ROLLSIDJEV", Math.floor(w / 2), badgeY + badgeH / 2);
+      ctx.fillText("ROLLSIDJEV", Math.floor(w / 2), badgeY + badgeH / 2 + 1);
 
-      var drumX = 96;
-      var drumY = 50;
+      var drumX = 82;
+      var drumY = 40;
       var drumW = w - drumX * 2;
-      var drumH = h - 78;
+      var drumH = h - 68;
 
-      ctx.fillStyle = "#17191e";
-      ctx.fillRect(drumX - 3, drumY - 3, drumW + 6, drumH + 6);
-      ctx.fillStyle = "#262a33";
+      ctx.fillStyle = "#16181d";
+      ctx.fillRect(drumX - 2, drumY - 2, drumW + 4, drumH + 4);
+      ctx.fillStyle = "#252932";
       ctx.fillRect(drumX, drumY, drumW, drumH);
 
       var rowCount = 5;
@@ -2111,179 +2085,120 @@
         var nick = visibleRows[r] || "player";
         var isCenter = (r === centerIdx);
 
-        ctx.fillStyle = isCenter ? "#3b3524" : (r % 2 === 0 ? "#2b2f3a" : "#242832");
-        ctx.fillRect(drumX + 4, ry + 2, drumW - 8, rowH - 4);
+        ctx.fillStyle = isCenter ? "#3d3622" : (r % 2 === 0 ? "#2b2f3a" : "#222630");
+        ctx.fillRect(drumX + 3, ry + 1, drumW - 6, rowH - 2);
 
-        if (r < rowCount - 1 && !isCenter) {
-          ctx.fillStyle = "#16181d";
-          ctx.fillRect(drumX + 6, ry + rowH - 2, drumW - 12, 2);
-        }
-
-        var avSize = Math.min(24, Math.floor(rowH - 8));
-        var avX = drumX + 12;
+        var avSize = Math.min(20, Math.floor(rowH - 6));
+        var avX = drumX + 10;
         var avY = Math.floor(ry + (rowH - avSize) / 2);
         var seed = 0;
         for (var ch = 0; ch < nick.length; ch++) {
           seed = (seed * 31 + nick.charCodeAt(ch)) >>> 0;
         }
-        var skinColors = ["#f2c29b", "#e0a97d", "#c6865c", "#8d5524", "#ffe0bd"];
-        var hairColors = ["#3b2314", "#f5d061", "#b71c1c", "#1565c0", "#2e7d32"];
-        var skin = skinColors[seed % skinColors.length];
-        var hair = hairColors[(seed >>> 3) % hairColors.length];
-
-        ctx.fillStyle = skin;
+        var skins = ["#f2c29b", "#e0a97d", "#c6865c", "#ffe0bd"];
+        var hairs = ["#3b2314", "#f5d061", "#b71c1c", "#1565c0"];
+        ctx.fillStyle = skins[seed % skins.length];
         ctx.fillRect(avX, avY, avSize, avSize);
-        ctx.fillStyle = hair;
-        ctx.fillRect(avX, avY, avSize, Math.floor(avSize * 0.34));
-        ctx.fillStyle = "#1b1d24";
-        var eyeY = avY + Math.floor(avSize * 0.52);
-        ctx.fillRect(avX + Math.floor(avSize * 0.22), eyeY, 3, 3);
-        ctx.fillRect(avX + Math.floor(avSize * 0.62), eyeY, 3, 3);
+        ctx.fillStyle = hairs[(seed >>> 2) % hairs.length];
+        ctx.fillRect(avX, avY, avSize, Math.floor(avSize * 0.35));
+        ctx.fillStyle = "#1a1c22";
+        ctx.fillRect(avX + 4, avY + 10, 3, 3);
+        ctx.fillRect(avX + 12, avY + 10, 3, 3);
 
         ctx.textAlign = "left";
-        ctx.font = isCenter
-          ? 'bold 13px "Rubik", sans-serif'
-          : 'bold 11.5px "Rubik", sans-serif';
-        ctx.fillStyle = isCenter ? (isFinal ? "#7fff3f" : "#ffe066") : "#d4d8e2";
-        var displayNick = nick.length > 18 ? (nick.slice(0, 17) + "…") : nick;
-        ctx.fillText(displayNick, avX + avSize + 10, ry + rowH / 2 + 1);
+        ctx.font = isCenter ? 'bold 12px "Rubik", sans-serif' : 'bold 10.5px "Rubik", sans-serif';
+        ctx.fillStyle = isCenter ? (isFinal ? "#7fff3f" : "#ffe066") : "#cfd4e0";
+        var label = nick.length > 17 ? (nick.slice(0, 16) + "…") : nick;
+        ctx.fillText(label, avX + avSize + 8, ry + rowH / 2 + 1);
 
         if (isCenter) {
           ctx.fillStyle = "#ffca28";
-          ctx.fillRect(drumX + drumW - 26, ry + Math.floor(rowH / 2) - 6, 14, 12);
-          ctx.fillStyle = "#fff8e1";
-          ctx.fillRect(drumX + drumW - 23, ry + Math.floor(rowH / 2) - 3, 8, 6);
+          ctx.fillRect(drumX + drumW - 22, ry + Math.floor(rowH / 2) - 5, 11, 10);
         }
       }
 
       var cTop = drumY + centerIdx * rowH;
       ctx.strokeStyle = "#ffd54f";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.strokeRect(drumX + 2, cTop + 1, drumW - 4, rowH - 2);
 
       var midY = cTop + rowH / 2;
       ctx.fillStyle = "#ffca28";
       ctx.beginPath();
-      ctx.moveTo(drumX - 14, midY - 7);
-      ctx.lineTo(drumX - 3, midY);
-      ctx.lineTo(drumX - 14, midY + 7);
+      ctx.moveTo(drumX - 11, midY - 6);
+      ctx.lineTo(drumX - 2, midY);
+      ctx.lineTo(drumX - 11, midY + 6);
       ctx.closePath();
       ctx.fill();
 
       ctx.beginPath();
-      ctx.moveTo(drumX + drumW + 14, midY - 7);
-      ctx.lineTo(drumX + drumW + 3, midY);
-      ctx.lineTo(drumX + drumW + 14, midY + 7);
+      ctx.moveTo(drumX + drumW + 11, midY - 6);
+      ctx.lineTo(drumX + drumW + 2, midY);
+      ctx.lineTo(drumX + drumW + 11, midY + 6);
       ctx.closePath();
       ctx.fill();
 
-      var xpPositions = [
-        { x: 46, y: 74, r: 13 },
-        { x: 42, y: 112, r: 10 }
-      ];
-      for (var xi = 0; xi < xpPositions.length; xi++) {
-        var xp = xpPositions[xi];
-        var gradXp = ctx.createRadialGradient(xp.x - 3, xp.y - 3, 2, xp.x, xp.y, xp.r);
-        gradXp.addColorStop(0, "#eaffb0");
-        gradXp.addColorStop(0.55, "#6be022");
-        gradXp.addColorStop(1, "#23690b");
-        ctx.fillStyle = gradXp;
-        ctx.beginPath();
-        ctx.arc(xp.x, xp.y + ((tick + xi) % 3) - 1, xp.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#164506";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = "#1b4d09";
-        ctx.font = 'bold ' + Math.max(8, xp.r - 3) + 'px "Rubik", sans-serif';
-        ctx.textAlign = "center";
-        ctx.fillText("XP", xp.x, xp.y + ((tick + xi) % 3));
-      }
+      // Левый борт: XP и изумруд
+      ctx.fillStyle = "#6be022";
+      ctx.beginPath();
+      ctx.arc(38, 66 + (tick % 3), 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#164506";
+      ctx.font = 'bold 8px "Rubik", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("XP", 38, 66 + (tick % 3));
 
       ctx.fillStyle = "#00e676";
-      ctx.fillRect(36, 152, 20, 18);
+      ctx.fillRect(30, 126, 16, 14);
       ctx.fillStyle = "#69f0ae";
-      ctx.fillRect(39, 155, 8, 6);
-      ctx.strokeStyle = "#005c2e";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(36, 152, 20, 18);
+      ctx.fillRect(32, 128, 6, 4);
 
-      function drawGoldIngot(gx0, gy0) {
-        ctx.fillStyle = "#ffb300";
-        ctx.fillRect(gx0, gy0, 26, 13);
-        ctx.fillStyle = "#ffe57f";
-        ctx.fillRect(gx0 + 2, gy0 + 2, 22, 4);
-        ctx.strokeStyle = "#5d3a00";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(gx0, gy0, 26, 13);
-      }
-      drawGoldIngot(w - 72, 76);
-      drawGoldIngot(w - 68, 124);
+      // Правый борт: золотые слитки и кирка
+      ctx.fillStyle = "#ffb300";
+      ctx.fillRect(w - 58, 64, 22, 11);
+      ctx.fillStyle = "#ffe57f";
+      ctx.fillRect(w - 56, 66, 18, 3);
 
-      var px = w - 66;
-      var py = 156;
+      ctx.fillStyle = "#ffb300";
+      ctx.fillRect(w - 56, 102, 22, 11);
+      ctx.fillStyle = "#ffe57f";
+      ctx.fillRect(w - 54, 104, 18, 3);
+
       ctx.fillStyle = "#8d5a36";
-      ctx.fillRect(px + 6, py + 8, 4, 18);
-      ctx.fillRect(px + 10, py + 12, 4, 14);
+      ctx.fillRect(w - 48, 134, 4, 14);
       ctx.fillStyle = "#26c6da";
-      ctx.fillRect(px + 2, py + 2, 20, 5);
-      ctx.fillRect(px + 18, py + 5, 5, 10);
-      ctx.fillStyle = "#b2ebf2";
-      ctx.fillRect(px + 4, py + 3, 14, 2);
+      ctx.fillRect(w - 52, 128, 16, 4);
+      ctx.fillRect(w - 40, 130, 4, 8);
 
-      var sparks = [
-        { x: 76, y: 64 },
-        { x: 74, y: 178 },
-        { x: w - 78, y: 62 },
-        { x: w - 76, y: 182 }
-      ];
-      ctx.fillStyle = "#84ffff";
-      for (var s = 0; s < sparks.length; s++) {
-        var sp = sparks[s];
-        var pulse = ((tick + s) % 2 === 0) ? 4 : 2;
-        ctx.fillRect(sp.x - pulse, sp.y, pulse * 2 + 1, 2);
-        ctx.fillRect(sp.x, sp.y - pulse, 2, pulse * 2 + 1);
-      }
-
-      var bannerW = 248;
-      var bannerH = 26;
-      var bannerX = Math.floor((w - bannerW) / 2);
-      var bannerY = h - bannerH - 4;
+      // Нижняя лента со шкалой прокрутки
+      var barW = 224;
+      var barH = 20;
+      var barX = Math.floor((w - barW) / 2);
+      var barY = h - barH - 4;
 
       ctx.fillStyle = "#3b2304";
-      ctx.fillRect(bannerX - 2, bannerY - 2, bannerW + 4, bannerH + 4);
-      var ribbonGrad = ctx.createLinearGradient(0, bannerY, 0, bannerY + bannerH);
-      ribbonGrad.addColorStop(0, "#ffd54f");
-      ribbonGrad.addColorStop(0.5, "#ffb300");
-      ribbonGrad.addColorStop(1, "#e68a00");
-      ctx.fillStyle = ribbonGrad;
-      ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
+      ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
+      ctx.fillStyle = "#e69500";
+      ctx.fillRect(barX, barY, barW, barH);
 
-      ctx.strokeStyle = "#fff8e1";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(bannerX + 2, bannerY + 2, bannerW - 4, bannerH - 4);
+      var fillW = Math.max(8, Math.floor((barW - 4) * Math.min(1, Math.max(0.08, progressRatio))));
+      ctx.fillStyle = isFinal ? "#7fff3f" : "#ffd54f";
+      ctx.fillRect(barX + 2, barY + 2, fillW, barH - 4);
 
-      ctx.font = 'bold 10px "Press Start 2P", monospace';
+      ctx.font = 'bold 8px "Press Start 2P", monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#3e2200";
-      ctx.fillText(
-        isFinal ? "ПОБЕДИТЕЛЬ ВЫБРАН!" : "КРУТИМ РУЛЕТКУ...",
-        Math.floor(w / 2) + 1,
-        bannerY + bannerH / 2 + 1
-      );
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#2a1600";
       ctx.fillText(
         isFinal ? "ПОБЕДИТЕЛЬ ВЫБРАН!" : "КРУТИМ РУЛЕТКУ...",
         Math.floor(w / 2),
-        bannerY + bannerH / 2
+        barY + barH / 2 + 1
       );
     }
 
     function generateWinnerGifBase64(participantsList, winnerNick) {
-      var w = 440;
-      var h = 232;
+      var w = 368;
+      var h = 196;
       var canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
@@ -2300,26 +2215,26 @@
       }
 
       var frames = [];
-      var totalFrames = 14;
+      var totalFrames = 12;
       for (var i = 0; i < totalFrames; i++) {
         var isLast = (i === totalFrames - 1);
         var centerName = isLast
           ? winnerNick
-          : nicks[(i * 3 + Math.floor(Math.random() * nicks.length)) % nicks.length];
+          : nicks[(i * 2 + (i % nicks.length)) % nicks.length];
 
         var rows = [];
         for (var r = 0; r < 5; r++) {
           if (r === 2) {
             rows.push(centerName);
           } else {
-            var pick = nicks[(i + r + Math.floor(Math.random() * nicks.length)) % nicks.length];
-            rows.push(pick);
+            var idx = (i + r + 1) % nicks.length;
+            rows.push(nicks[idx]);
           }
         }
 
-        drawRollSidjevScene(ctx, w, h, rows, winnerNick, isLast, i);
+        drawRollSidjevScene(ctx, w, h, rows, winnerNick, isLast, i, (i + 1) / totalFrames);
         var imgData = ctx.getImageData(0, 0, w, h);
-        var delay = isLast ? 900 : (i < 7 ? 85 : 140);
+        var delay = isLast ? 850 : (i < 6 ? 90 : 140);
         frames.push({
           rgba: imgData.data,
           delayMs: delay
