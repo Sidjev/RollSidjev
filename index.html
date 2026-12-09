@@ -1294,7 +1294,7 @@
           <div class="status-pill" id="adminStats">Розыгрыш</div>
 
           <div class="roulette-stage">
-            <div class="roulette-pointer">▼ РУЛЕТКА ПО НИКАМ TWITCH ▼</div>
+            <div class="roulette-pointer">▼ РУЛЕТКА УЧАСТНИКОВ TWITCH ▼</div>
             <div class="roulette-window">
               <div class="roulette-reel-text" id="slotDisplay">???</div>
             </div>
@@ -1778,6 +1778,17 @@
       return lines.join("\n");
     }
 
+    function buildWebAppMarkup(raffle) {
+      return JSON.stringify({
+        inline_keyboard: [[
+          {
+            text: getSelectedBtnLabel(raffle),
+            web_app: { url: MINI_APP_URL }
+          }
+        ]]
+      });
+    }
+
     async function copyTextSafe(text) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1821,14 +1832,7 @@
       }
 
       var caption = formatGiveawayStartHtml(raffle);
-      var replyMarkupStr = JSON.stringify({
-        inline_keyboard: [[
-          {
-            text: getSelectedBtnLabel(raffle),
-            url: MINI_APP_URL
-          }
-        ]]
-      });
+      var replyMarkupStr = buildWebAppMarkup(raffle);
 
       var hasPhoto = Boolean(raffle.image && (raffle.image.indexOf("http") === 0 || raffle.image.indexOf("data:image") === 0));
       var endpoint = hasPhoto ? "sendPhoto" : "sendMessage";
@@ -1875,11 +1879,7 @@
       if (!cleanToken || !chatId) return null;
 
       var textHtml = formatGiveawayResultsHtml(raffle, winnerNick, replyMins);
-      var replyMarkupStr = JSON.stringify({
-        inline_keyboard: [[
-          { text: getSelectedBtnLabel(raffle), url: MINI_APP_URL }
-        ]]
-      });
+      var replyMarkupStr = buildWebAppMarkup(raffle);
 
       try {
         var json = await callTelegramMethod(cleanToken, "sendMessage", {
@@ -2255,7 +2255,7 @@
             .sort(function(a, b) { return (a.time || 0) - (b.time || 0); })
         : [];
 
-      document.getElementById("adminStats").textContent = admRaffle.prize;
+      document.getElementById("adminStats").textContent = admRaffle.prize + " • Участников: " + admParts.length;
 
       var summaryEl = document.getElementById("adminResultSummary");
       if (admRaffle.winner) {
@@ -2277,7 +2277,7 @@
           "🥇 Победитель (Twitch): <b>" + escapeHtml(cleanAdmWin) + "</b> 🎉" +
           timerStr;
       } else {
-        summaryEl.innerHTML = "Приз: <b>" + escapeHtml(admRaffle.prize || "") + "</b> • На отписку: <b>" + (admRaffle.replyMinutes || 15) + " мин.</b>";
+        summaryEl.innerHTML = "Участников с Twitch: <b>" + admParts.length + "</b> • На отписку: <b>" + (admRaffle.replyMinutes || 15) + " мин.</b>";
       }
 
       var listEl = document.getElementById("adminParticipantsList");
