@@ -1924,29 +1924,34 @@
     }
 
     async function publishResultsToChannel(raffle, winnerNick, replyMins) {
-      var conf = saveTgConf();
-      var cleanToken = normalizeBotToken((raffle && raffle.tgToken) || conf.token);
-      var chatId = normalizeChannelId((raffle && raffle.tgChatId) || conf.channel);
-      if (!cleanToken || !chatId) return null;
+  var conf = saveTgConf();
+  var cleanToken = normalizeBotToken((raffle && raffle.tgToken) || conf.token);
+  var chatId = normalizeChannelId((raffle && raffle.tgChatId) || conf.channel);
+  if (!cleanToken || !chatId) return null;
 
-      var textHtml = formatGiveawayResultsHtml(raffle, winnerNick, replyMins);
-      var replyMarkupStr = buildWebAppMarkup(raffle);
+  var textHtml = formatGiveawayResultsHtml(raffle, winnerNick, replyMins);
+  var replyMarkupStr = buildWebAppMarkup(raffle);
+  var partsArr = (raffle && raffle.participants)
+    ? Object.values(raffle.participants).filter(function(p) { return p && p.twitch; }).map(function(p) { return p.twitch; })
+    : [];
 
-      try {
-        var json = await callTelegramMethod(cleanToken, "sendMessage", {
-          chat_id: chatId,
-          parse_mode: "HTML",
-          reply_markup: replyMarkupStr,
-          text: textHtml
-        });
-        if (json && json.ok) return { ok: true };
-        return { error: (json && json.description) || "Ошибка отправки итогов в канал" };
-      } catch (e) {
-        var fallbackPlain = buildResultsPostText(raffle, winnerNick, replyMins);
-        await copyTextSafe(fallbackPlain);
-        return { error: e.message || "Failed to fetch", copiedFallback: true };
-      }
-    }
+  try {
+    var json = await callTelegramMethod(cleanToken, "sendRouletteGif", {
+      chat_id: chatId,
+      parse_mode: "HTML",
+      reply_markup: replyMarkupStr,
+      caption: textHtml,
+      winner: winnerNick,
+      participants: partsArr
+    });
+    if (json && json.ok) return { ok: true };
+    return { error: (json && json.description) || "Ошибка отправки рулетки в канал" };
+  } catch (e) {
+    var fallbackPlain = buildResultsPostText(raffle, winnerNick, replyMins);
+    await copyTextSafe(fallbackPlain);
+    return { error: e.message || "Failed to fetch", copiedFallback: true };
+  }
+}
 
     function renderMyRaffles() {
       var box = document.getElementById("myRafflesList");
