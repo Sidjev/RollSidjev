@@ -2514,6 +2514,238 @@
       await syncGiveawayState();
       showNotice("Все розыгрыши сброшены!");
     });
+updateAllUI();
+      await syncGiveawayState();
+      showNotice("Все розыгрыши сброшены!");
+    });
+
+    // === ВСТАВИТЬ СЮДА (ПЕРЕД updateAllUI();) ===
+    (function initRollSidjev5sRoulette() {
+      var SPIN_DURATION_MS = 5000;
+
+      function secureRandomInt(max) {
+        if (!max || max <= 0) return 0;
+        if (window.crypto && window.crypto.getRandomValues) {
+          var arr = new Uint32Array(1);
+          var limit = Math.floor(0xffffffff / max) * max;
+          var val = 0;
+          do {
+            window.crypto.getRandomValues(arr);
+            val = arr[0];
+          } while (val >= limit);
+          return val % max;
+        }
+        return Math.floor(Math.random() * max);
+      }
+
+      function getParticipantsList(raffle) {
+        if (!raffle || !raffle.participants || typeof raffle.participants !== "object") {
+          return [];
+        }
+        return Object.values(raffle.participants)
+          .filter(function(p) { return p && p.phone; })
+          .sort(function(a, b) { return (a.time || 0) - (b.time || 0); });
+      }
+
+      function getWinnerDisplay(p) {
+        if (!p) return "@winner";
+        if (p.twitch && p.tgNick) return p.twitch + " (" + p.tgNick + ")";
+        if (p.tgNick) return p.tgNick.startsWith("@") ? p.tgNick : "@" + p.tgNick;
+        if (p.twitch) return p.twitch;
+        return p.firstName || "Участник";
+      }
+
+      function getClaimContact(raffle) {
+        var conf = typeof saveTgConf === "function" ? saveTgConf() : {};
+        var raw = (raffle && raffle.claimContact) || conf.claimContact || conf.channel || "@Sidjev";
+        var clean = String(raw || "@Sidjev").trim();
+        if (!clean.startsWith("@")) clean = "@" + clean;
+        return clean;
+      }
+
+      window.buildResultsPostText = function(raffle, totalCount, ticketNum, winnerLabel, replyMins) {
+        var prizeName = (raffle && raffle.prize) ? raffle.prize : "РОЗЫГРЫШ ОТ SIDJEV";
+        var mins = parseInt(replyMins || (raffle && raffle.replyMinutes) || 15, 10) || 15;
+        var claimTo = getClaimContact(raffle);
+        return (
+          "🏆 Итоги розыгрыша — " + prizeName + "\n\n" +
+          "👥 Участников: " + totalCount + "\n" +
+          "🥇 Победитель: " + winnerLabel + " (Билет №" + ticketNum + ")\n\n" +
+          "📩 Чтобы забрать приз, отпиши " + claimTo + " в течение " + mins + " мин."
+        );
+      };
+
+      function renderReelRows(containerEl, items, centerIndex) {
+        if (!containerEl || !items.length) return;
+        if (containerEl.parentElement) {
+          containerEl.parentElement.style.height = "auto";
+          containerEl.parentElement.style.minHeight = "148px";
+        }
+        containerEl.style.width = "100%";
+        containerEl.style.fontFamily = "'Rubik', sans-serif";
+        containerEl.style.fontSize = "12px";
+
+        var len = items.length;
+        var html = "";
+        for (var offset = -2; offset <= 2; offset++) {
+          var idx = ((centerIndex + offset) % len + len) % len;
+          var item = items[idx];
+          var isCenter = offset === 0;
+          html +=
+            '<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px;margin:2px 0;border-radius:4px;' +
+            (isCenter
+              ? 'background:rgba(255,212,59,0.22);border:2px solid #f5b727;color:#ffffff;font-weight:700;'
+              : 'opacity:0.6;color:#d6d9e0;') +
+            '">' +
+            '<span style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+            (isCenter ? '<span style="color:#ffd43b;">▶</span>' : '<span>•</span>') +
+            '<span>' + escapeHtml(item.label) + '</span>' +
+            '</span>' +
+            '<span style="font-size:11px;color:#ffd43b;margin-left:8px;">#' + item.ticket + '</span>' +
+            '</div>';
+        }
+        containerEl.innerHTML = html;
+      }
+
+      window.runRouletteDraw = async function(isReroll) {
+        if (typeof syncGiveawayState === "function") {
+          await syncGiveawayState();
+        }
+
+        var targetRaffle = rafflesMap[selectedAdminRaffleId];
+        if (!targetRaffle) {
+          showNotice("Розыгрыш не найден!");
+          return;
+        }
+
+        var allParts = getParticipantsList(targetRaffle);
+        if (!allParts.length) {
+          showNotice("В этом розыгрыше пока нет участников!");
+          return;
+        }
+
+        var excluded = Array.isArray(targetRaffle.excludedWinners)
+          ? targetRaffle.excludedWinners.slice()
+          : [];
+
+        if (isReroll && targetRaffle.winner) {
+          var prevWin = String(targetRaffle.winner).trim().toLowerCase();
+          if (prevWin && excluded.indexOf(prevWin) === -1) {
+            excluded.push(prevWin);
+          }
+        } else if (!isReroll) {
+          excluded = [];
+        }
+
+        var eligible = [];
+        for (var i = 0; i < allParts.length; i++) {
+          var disp = getWinnerDisplay(allParts[i]);
+          if (excluded.indexOf(disp.toLowerCase()) === -1) {
+            eligible.push({
+              participant: allParts[i],
+              ticket: i + 1,
+              label: disp
+            });
+          }
+        }
+
+        if (!eligible.length) {
+          showNotice("Все участники уже выпадали в этом розыгрыше!");
+          return;
+        }
+
+        var spinBtn = document.getElementById("spinBtn");
+        var rerollBtn = document.getElementById("rerollBtn");
+        var slotDisplay = document.getElementById("slotDisplay");
+        var summaryEl = document.getElementById("adminResultSummary");
+
+        if (spinBtn) spinBtn.disabled = true;
+        if (rerollBtn) rerollBtn.disabled = true;
+
+        var chosenIdx = secureRandomInt(eligible.length);
+        var chosen = eligible[chosenIdx];
+        var totalCount = allParts.length;
+        var replyInput = document.getElementById("admReplyMinutesInput");
+        var replyMins = parseInt(replyInput && replyInput.value, 10) || targetRaffle.replyMinutes || 15;
+        var claimTo = getClaimContact(targetRaffle);
+
+        var currentIdx = 0;
+        var startTime = Date.now();
+        var endTime = startTime + SPIN_DURATION_MS;
+
+        function frameStep() {
+          var now = Date.now();
+          var progress = Math.min(1, (now - startTime) / SPIN_DURATION_MS);
+
+          if (progress < 1) {
+            currentIdx = (currentIdx + 1) % eligible.length;
+            if (slotDisplay) {
+              renderReelRows(slotDisplay, eligible, currentIdx);
+            }
+            var delay = Math.round(55 + Math.pow(progress, 2.2) * 210);
+            var remaining = endTime - Date.now();
+            setTimeout(frameStep, Math.min(delay, Math.max(15, remaining)));
+            return;
+          }
+
+          renderReelRows(slotDisplay, eligible, chosenIdx);
+          if (spinBtn) spinBtn.disabled = false;
+          if (rerollBtn) rerollBtn.disabled = false;
+
+          var replyDeadline = Date.now() + replyMins * 60000;
+          targetRaffle.active = false;
+          targetRaffle.winner = chosen.label;
+          targetRaffle.winnerTicket = chosen.ticket;
+          targetRaffle.totalAtDraw = totalCount;
+          targetRaffle.replyMinutes = replyMins;
+          targetRaffle.replyDeadline = replyDeadline;
+          targetRaffle.excludedWinners = excluded;
+          targetRaffle.claimContact = claimTo;
+
+          if (typeof saveCachedRaffles === "function") {
+            saveCachedRaffles(rafflesMap);
+          }
+
+          fetch(DB_URL + "/raffles/" + targetRaffle.id + ".json", {
+            method: "PATCH",
+            body: JSON.stringify({
+              active: false,
+              winner: chosen.label,
+              winnerTicket: chosen.ticket,
+              totalAtDraw: totalCount,
+              replyMinutes: replyMins,
+              replyDeadline: replyDeadline,
+              excludedWinners: excluded,
+              claimContact: claimTo
+            })
+          }).catch(function() {});
+
+          if (typeof updateAllUI === "function") {
+            updateAllUI();
+          }
+
+          if (summaryEl) {
+            summaryEl.innerHTML =
+              '<div style="margin-bottom:6px;color:#ffd43b;font-weight:700;">✨ ПОБЕДИТЕЛЬ ВЫБРАН!</div>' +
+              "🥇 <b>" + escapeHtml(chosen.label) + "</b> (Билет №" + chosen.ticket + " из " + totalCount + ")<br>" +
+              "📩 <b>Чтобы забрать приз, отпиши " + escapeHtml(claimTo) + "</b> (" + replyMins + " мин.)";
+          }
+
+          publishResultsToChannel(targetRaffle, totalCount, chosen.ticket, chosen.label, replyMins)
+            .then(function(pubRes) {
+              var tgNote = (pubRes && pubRes.ok) ? "<br><br>📢 Итоги отправлены в канал!" : "";
+              showNotice(
+                "🏆 ПОБЕДИТЕЛЬ ВЫБРАН!<br><br>" +
+                "🥇 <b>" + escapeHtml(chosen.label) + "</b> (Билет №" + chosen.ticket + ")<br><br>" +
+                "📩 Чтобы забрать приз, отпиши <b>" + escapeHtml(claimTo) + "</b>" + tgNote
+              );
+            });
+        }
+
+        frameStep();
+      };
+    })();
+    // === КОНЕЦ ВСТАВКИ ===
 
     updateAllUI();
     syncGiveawayState();
@@ -2522,3 +2754,4 @@
   </script>
 </body>
 </html>
+ 
